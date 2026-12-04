@@ -69,8 +69,8 @@ export const CubeReview: React.FC<CubeReviewProps> = ({
   };
 
   return (
-    <div className="screen-body">
-      <div className="card" style={{ padding: '12px 14px' }}>
+    <div className="screen-body screen-enter">
+      <div className="card card-stagger-1" style={{ padding: '12px 14px' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
             <p className="section-label" style={{ marginBottom: 2 }}>
@@ -85,7 +85,7 @@ export const CubeReview: React.FC<CubeReviewProps> = ({
       </div>
 
       {/* Unfolded 6-face Net */}
-      <div className="card" style={{ padding: 14 }}>
+      <div className="card card-stagger-2" style={{ padding: 14 }}>
         <div className="net-grid">
           {NET_SLOTS.map(({ face, col, row }) => (
             <div
@@ -150,7 +150,7 @@ export const CubeReview: React.FC<CubeReviewProps> = ({
       </div>
 
       {/* Color Brush Palette */}
-      <div className="card" style={{ padding: 12 }}>
+      <div className="card card-stagger-3" style={{ padding: 12 }}>
         <p className="section-label">Paint Brush Color</p>
         <div className="palette-bar">
           {COLORS.map((c) => {

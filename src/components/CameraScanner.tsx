@@ -14,7 +14,8 @@ import {
   CubeColor,
   CubeSize,
   FACE_LABELS,
-  FaceId
+  FaceId,
+  RgbColor
 } from '../cube/types';
 import { classifySingleRgb, sampleCubeGridFromImageData } from '../ocr/colorAnalyzer';
 
@@ -28,6 +29,37 @@ interface CameraScannerProps {
 
 const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+
+function averageStableFrames(frames: RgbColor[][]): RgbColor[] {
+  if (frames.length === 0) return [];
+  const latest = frames[frames.length - 1];
+  const stable = frames.filter((frame) => {
+    if (frame.length !== latest.length) return false;
+    for (let i = 0; i < latest.length; i++) {
+      const dr = Math.abs(frame[i].r - latest[i].r);
+      const dg = Math.abs(frame[i].g - latest[i].g);
+      const db = Math.abs(frame[i].b - latest[i].b);
+      if (dr > 26 || dg > 26 || db > 26) return false;
+    }
+    return true;
+  });
+  const pool = stable.length > 0 ? stable : [latest];
+  return latest.map((_, idx) => {
+    let r = 0;
+    let g = 0;
+    let b = 0;
+    for (const f of pool) {
+      r += f[idx].r;
+      g += f[idx].g;
+      b += f[idx].b;
+    }
+    return {
+      r: Math.round(r / pool.length),
+      g: Math.round(g / pool.length),
+      b: Math.round(b / pool.length)
+    };
+  });
+}
 
 export const CameraScanner: React.FC<CameraScannerProps> = ({
   size,
@@ -47,12 +79,14 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
   const [torchOn, setTorchOn] = useState(false);
   const [torchSupported, setTorchSupported] = useState(false);
   const [flashMsg, setFlashMsg] = useState<string | null>(null);
+  const [capturePulse, setCapturePulse] = useState(false);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const frameBoxRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const sampleBufferRef = useRef<RgbColor[][]>([]);
 
   const stopCamera = useCallback(() => {
     if (streamRef.current) {
@@ -62,6 +96,10 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
       streamRef.current = null;
     }
   }, []);
+
+  useEffect(() => {
+    sampleBufferRef.current = [];
+  }, [activeFace, size]);
 
   useEffect(() => {
     let cancelled = false;
@@ -78,7 +116,7 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
           video: {
             facingMode: { ideal: 'environment' },
             width: { ideal: 1280 },
-            height: { ideal: 1280 }
+            height: { ideal: 960 }
           },
           audio: false
         });
@@ -115,13 +153,19 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
   }, [stopCamera]);
 
   const sampleCurrentVideoFrame = useCallback((): {
-    samples: { r: number; g: number; b: number }[];
+    samples: RgbColor[];
     colors: CubeColor[];
     previewUrl: string;
   } | null => {
     const video = videoRef.current;
     const box = frameBoxRef.current;
     if (!video || !box || video.videoWidth === 0 || video.videoHeight === 0) {
+      return null;
+    }
+
+    const vRect = video.getBoundingClientRect();
+    const bRect = box.getBoundingClientRect();
+    if (vRect.width === 0 || vRect.height === 0 || bRect.width === 0 || bRect.height === 0) {
       return null;
     }
 
@@ -133,20 +177,19 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
     const vh = video.videoHeight;
 
     // Map DOM .ocr-frame rect onto object-fit: cover video pixels
-    const vRect = video.getBoundingClientRect();
-    const bRect = box.getBoundingClientRect();
     const scale = Math.max(vRect.width / vw, vRect.height / vh);
     const renderedW = vw * scale;
     const renderedH = vh * scale;
     const offsetX = (renderedW - vRect.width) / 2;
     const offsetY = (renderedH - vRect.height) / 2;
 
-    const sx = Math.max(0, ((bRect.left - vRect.left) + offsetX) / scale);
-    const sy = Math.max(0, ((bRect.top - vRect.top) + offsetY) / scale);
+    const sx = Math.max(0, (bRect.left - vRect.left + offsetX) / scale);
+    const sy = Math.max(0, (bRect.top - vRect.top + offsetY) / scale);
     const sw = Math.min(vw - sx, bRect.width / scale);
     const sh = Math.min(vh - sy, bRect.height / scale);
+    if (sw <= 0 || sh <= 0) return null;
 
-    const outSize = 240;
+    const outSize = 300;
     canvas.width = outSize;
     canvas.height = outSize;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -154,12 +197,18 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
 
     ctx.drawImage(video, sx, sy, sw, sh, 0, 0, outSize, outSize);
     const imgData = ctx.getImageData(0, 0, outSize, outSize);
-    const samples = sampleCubeGridFromImageData(imgData, size, {
-      x: 0.04,
-      y: 0.04,
-      w: 0.92,
-      h: 0.92
+    const rawSamples = sampleCubeGridFromImageData(imgData, size, {
+      x: 0.035,
+      y: 0.035,
+      w: 0.93,
+      h: 0.93
     });
+
+    const buf = sampleBufferRef.current;
+    buf.push(rawSamples);
+    if (buf.length > 3) buf.shift();
+
+    const samples = averageStableFrames(buf);
     const colors = samples.map(classifySingleRgb);
     const previewUrl = canvas.toDataURL('image/jpeg', 0.65);
 
@@ -172,7 +221,7 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
     const timer = window.setInterval(() => {
       const res = sampleCurrentVideoFrame();
       if (res) setLiveColors(res.colors);
-    }, 180);
+    }, 160);
     return () => window.clearInterval(timer);
   }, [cameraError, sampleCurrentVideoFrame]);
 
@@ -181,6 +230,8 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
       const next = { ...captured, [faceData.face]: faceData };
       setCaptured(next);
       setFlashMsg(`Captured ${FACE_LABELS[faceData.face].title}`);
+      setCapturePulse(true);
+      window.setTimeout(() => setCapturePulse(false), 320);
 
       const allDone = CAPTURE_ORDER.every((f) => Boolean(next[f]));
       if (allDone) {
@@ -263,10 +314,10 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
 
         const imgData = ctx.getImageData(0, 0, outSize, outSize);
         const samples = sampleCubeGridFromImageData(imgData, size, {
-          x: 0.1,
-          y: 0.1,
-          w: 0.8,
-          h: 0.8
+          x: 0.08,
+          y: 0.08,
+          w: 0.84,
+          h: 0.84
         });
         const colors = samples.map(classifySingleRgb);
         commitCapturedFace({
@@ -289,7 +340,7 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
   const capturedCount = CAPTURE_ORDER.filter((f) => Boolean(captured[f])).length;
 
   return (
-    <div className="scanner-wrap">
+    <div className="scanner-wrap screen-enter">
       {/* 6-Side Progress Bar */}
       <div className="scanner-progress" role="tablist" aria-label="Cube faces">
         {CAPTURE_ORDER.map((face) => {
@@ -302,7 +353,10 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
               role="tab"
               aria-selected={isActive}
               className={`face-pill ${isActive ? 'active' : ''} ${isDone ? 'done' : ''}`}
-              onClick={() => setActiveFace(face)}
+              onClick={() => {
+                setFlashMsg(null);
+                setActiveFace(face);
+              }}
             >
               <span>{face}</span>
               {isDone && <Check size={12} strokeWidth={3} />}
@@ -325,22 +379,27 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
             <div className="ocr-overlay">
               <div
                 ref={frameBoxRef}
-                className="ocr-frame"
+                className={`ocr-frame ${capturePulse ? 'captured-flash' : ''}`}
                 style={{ gridTemplateColumns: `repeat(${size}, 1fr)` }}
               >
                 {liveColors.map((color, idx) => (
                   <div key={idx} className="ocr-cell">
                     <span
                       className="ocr-dot"
-                      style={{ backgroundColor: COLOR_META[color].hex }}
-                    />
+                      style={{
+                        backgroundColor: COLOR_META[color].hex,
+                        color: COLOR_META[color].textHex
+                      }}
+                    >
+                      {color}
+                    </span>
                   </div>
                 ))}
               </div>
             </div>
           </>
         ) : (
-          <div style={{ padding: 24, textAlign: 'center', maxWidth: 320 }}>
+          <div className="camera-fallback">
             <Camera size={36} style={{ opacity: 0.6, marginBottom: 10 }} />
             <p style={{ fontSize: 14, lineHeight: 1.5, color: '#cbd5e1', margin: '0 0 16px' }}>
               {cameraError}
@@ -362,7 +421,9 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
         <h3>
           Side {capturedCount < 6 ? `${capturedCount + 1}/6` : '6/6'} · {FACE_LABELS[activeFace].title}
         </h3>
-        <p>{flashMsg ?? FACE_LABELS[activeFace].guide}</p>
+        <p key={flashMsg ?? activeFace} className="guide-text-pop">
+          {flashMsg ?? FACE_LABELS[activeFace].guide}
+        </p>
       </div>
 
       {/* Hidden Photo Input */}

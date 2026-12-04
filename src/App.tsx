@@ -173,8 +173,8 @@ export const App: React.FC = () => {
 
         {/* Active Screen */}
         {screen === 'home' && (
-          <main className="screen-body">
-            <div className="card">
+          <main className="screen-body screen-enter">
+            <div className="card card-stagger-1">
               <p className="section-label">Mobile Camera Cube Solver</p>
               <h1 className="hero-title">Scan 6 sides. Solve step by step.</h1>
               <p className="muted-text">
@@ -183,7 +183,7 @@ export const App: React.FC = () => {
               </p>
             </div>
 
-            <div className="card">
+            <div className="card card-stagger-2">
               <p className="section-label">Select Cube Size</p>
               <div className="size-grid">
                 {CUBE_SIZES.map((item) => (
@@ -202,7 +202,7 @@ export const App: React.FC = () => {
 
             <button
               type="button"
-              className="btn-primary"
+              className="btn-primary card-stagger-3"
               onClick={() => {
                 setPartialCapture({});
                 handleStartScan();
@@ -212,7 +212,7 @@ export const App: React.FC = () => {
               Scan 6 Sides ({size}×{size})
             </button>
 
-            <div className="btn-row">
+            <div className="btn-row card-stagger-3">
               <button type="button" className="btn-secondary" onClick={handleManualPaint}>
                 <Grid size={16} />
                 Manual Paint
@@ -223,7 +223,7 @@ export const App: React.FC = () => {
               </button>
             </div>
 
-            <div className="card" style={{ padding: 14 }}>
+            <div className="card card-stagger-4" style={{ padding: 14 }}>
               <p className="section-label">How It Works</p>
               <ol
                 style={{

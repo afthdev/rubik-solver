@@ -17,6 +17,16 @@ const WARM_LIGHT_RGB: Record<CubeColor, RgbColor> = {
   B: { r: 32, g: 92, b: 205 }
 };
 
+// Challenging dim + warm lighting where Red/Orange & White/Yellow are close
+const CHALLENGING_INDOOR_RGB: Record<CubeColor, RgbColor> = {
+  W: { r: 168, g: 158, b: 136 }, // Dim warm gray-white
+  Y: { r: 205, g: 175, b: 32 },
+  R: { r: 185, g: 48, b: 22 },   // Warm-shifted coral red
+  O: { r: 215, g: 102, b: 24 },  // Dimmer orange
+  G: { r: 32, g: 135, b: 62 },
+  B: { r: 28, g: 78, b: 175 }
+};
+
 describe('OCR Color Analyzer & Six-Face Merger', () => {
   it('classifies single RGB colors accurately under warm indoor lighting', () => {
     expect(classifySingleRgb(WARM_LIGHT_RGB.W)).toBe('W');
@@ -27,7 +37,11 @@ describe('OCR Color Analyzer & Six-Face Merger', () => {
     expect(classifySingleRgb(WARM_LIGHT_RGB.B)).toBe('B');
   });
 
-  it('samples N x N sticker grid from synthetic ImageData', () => {
+  it('classifies dim indoor white without confusing it with colored stickers', () => {
+    expect(classifySingleRgb(CHALLENGING_INDOOR_RGB.W)).toBe('W');
+  });
+
+  it('samples N x N sticker grid and rejects specular white glare', () => {
     const width = 90;
     const height = 90;
     const data = new Uint8ClampedArray(width * height * 4);
@@ -38,7 +52,11 @@ describe('OCR Color Analyzer & Six-Face Merger', () => {
         const r = Math.min(2, Math.floor(y / 30));
         const c = Math.min(2, Math.floor(x / 30));
         const color = expectedGrid[r * 3 + c];
-        const rgb = WARM_LIGHT_RGB[color];
+        // Add a specular white glare patch to top-left 20% of each cell
+        const localY = y % 30;
+        const localX = x % 30;
+        const isGlare = localY >= 9 && localY <= 12 && localX >= 9 && localX <= 12;
+        const rgb = isGlare ? { r: 255, g: 255, b: 255 } : WARM_LIGHT_RGB[color];
         const idx = (y * width + x) * 4;
         data[idx] = rgb.r;
         data[idx + 1] = rgb.g;
@@ -76,6 +94,45 @@ describe('OCR Color Analyzer & Six-Face Merger', () => {
     expect(validateCubeCounts(merged.faces, 3)).toEqual([]);
     for (const f of FACE_ORDER) {
       expect(merged.faces[f]).toEqual(mixed[f]);
+    }
+  });
+
+  it('accurately recovers 3x3 stickers under dim warm indoor lighting with per-face exposure drift', () => {
+    const mixed = applyMoves(createSolvedCube(3), 3, ['U', 'R2', 'F', "L'", 'D', 'B2']);
+    const captured = {} as Record<FaceId, CapturedFace>;
+
+    FACE_ORDER.forEach((f, fIdx) => {
+      const colors = mixed[f];
+      const exposureShift = (fIdx - 2.5) * 4;
+      const samples = colors.map((c) => ({
+        r: Math.min(255, Math.max(0, CHALLENGING_INDOOR_RGB[c].r + exposureShift)),
+        g: Math.min(255, Math.max(0, CHALLENGING_INDOOR_RGB[c].g + exposureShift)),
+        b: Math.min(255, Math.max(0, CHALLENGING_INDOOR_RGB[c].b + exposureShift))
+      }));
+      captured[f] = { face: f, samples, colors };
+    });
+
+    const merged = mergeAndAnalyzeSixFaces(captured, 3);
+    expect(validateCubeCounts(merged.faces, 3)).toEqual([]);
+    for (const f of FACE_ORDER) {
+      expect(merged.faces[f]).toEqual(mixed[f]);
+    }
+  });
+
+  it('merges 2x2 and 4x4 even cubes accurately without center anchors', () => {
+    for (const size of [2, 4] as const) {
+      const mixed = applyMoves(createSolvedCube(size), size, ['R', 'U', "F'", 'D']);
+      const captured = {} as Record<FaceId, CapturedFace>;
+      for (const f of FACE_ORDER) {
+        const colors = mixed[f];
+        const samples = colors.map((c) => ({ ...CHALLENGING_INDOOR_RGB[c] }));
+        captured[f] = { face: f, samples, colors };
+      }
+      const merged = mergeAndAnalyzeSixFaces(captured, size);
+      expect(validateCubeCounts(merged.faces, size)).toEqual([]);
+      for (const f of FACE_ORDER) {
+        expect(merged.faces[f]).toEqual(mixed[f]);
+      }
     }
   });
 });

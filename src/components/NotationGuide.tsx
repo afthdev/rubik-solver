@@ -16,7 +16,7 @@ const BASIC_FACES = [
 
 export const NotationGuide: React.FC<NotationGuideProps> = ({ onBack }) => {
   return (
-    <div className="screen-body">
+    <div className="screen-body screen-enter">
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <button
           type="button"

@@ -20,7 +20,7 @@ const REFERENCE_RGB: Record<CubeColor, RgbColor> = {
 
 export function rgbToLab(rgb: RgbColor): LabColor {
   const toLinear = (c: number) => {
-    const v = c / 255;
+    const v = Math.min(255, Math.max(0, c)) / 255;
     return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
   };
   const r = toLinear(rgb.r);
@@ -53,30 +53,84 @@ const REFERENCE_LAB: Record<CubeColor, LabColor> = {
   B: rgbToLab(REFERENCE_RGB.B)
 };
 
-function labDistSq(c1: LabColor, c2: LabColor, lWeight = 0.65): number {
+function labDistSq(c1: LabColor, c2: LabColor, lWeight = 0.55): number {
   const dL = (c1.L - c2.L) * lWeight;
   const da = c1.a - c2.a;
   const db = c1.b - c2.b;
   return dL * dL + da * da + db * db;
 }
 
+function labChroma(c: LabColor): number {
+  return Math.hypot(c.a, c.b);
+}
+
+function labHueDeg(c: LabColor): number {
+  return (Math.atan2(c.b, c.a) * 180) / Math.PI;
+}
+
+function hueDiffDeg(h1: number, h2: number): number {
+  let d = Math.abs(h1 - h2) % 360;
+  if (d > 180) d = 360 - d;
+  return d;
+}
+
+function perceptualCostSq(sample: LabColor, target: LabColor, isWhite: boolean): number {
+  const base = labDistSq(sample, target, isWhite ? 0.65 : 0.5);
+  const c1 = labChroma(sample);
+  const c2 = labChroma(target);
+
+  if (isWhite) {
+    // Penalize chromatic samples from matching White
+    return base + c1 * c1 * 0.45;
+  }
+
+  if (c1 > 16 && c2 > 16) {
+    const hDiff = hueDiffDeg(labHueDeg(sample), labHueDeg(target));
+    return base + hDiff * hDiff * 0.35;
+  }
+  return base;
+}
+
+function median(values: number[]): number {
+  if (values.length === 0) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1
+    ? sorted[mid]
+    : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+function generatePermutations<T>(arr: readonly T[]): T[][] {
+  if (arr.length <= 1) return [[...arr]];
+  const out: T[][] = [];
+  for (let i = 0; i < arr.length; i++) {
+    const rest = [...arr.slice(0, i), ...arr.slice(i + 1)];
+    for (const sub of generatePermutations(rest)) {
+      out.push([arr[i], ...sub]);
+    }
+  }
+  return out;
+}
+
+const ALL_COLOR_PERMUTATIONS = generatePermutations(ALL_COLORS);
+
 /**
- * Classifies a single RGB sample using perceptual CIELAB distance.
+ * Classifies a single RGB sample using perceptual CIELAB + hue-aware distance.
  * Used for real-time live viewfinder feedback before all 6 faces are captured.
  */
 export function classifySingleRgb(rgb: RgbColor): CubeColor {
   const lab = rgbToLab(rgb);
-  const chroma = Math.hypot(lab.a, lab.b);
+  const chroma = labChroma(lab);
 
-  // Strong white heuristic for indoor lighting where white picks up slight warm/cool tint
-  if (lab.L > 62 && chroma < 24) {
+  // Strong white heuristic for dim, cool, or warm indoor lighting
+  if ((lab.L > 40 && chroma < 19) || (lab.L > 60 && chroma < 26)) {
     return 'W';
   }
 
   let best: CubeColor = 'W';
   let bestDist = Infinity;
   for (const c of ALL_COLORS) {
-    const d = labDistSq(lab, REFERENCE_LAB[c], c === 'W' || c === 'Y' || c === 'R' || c === 'O' ? 0.75 : 0.45);
+    const d = perceptualCostSq(lab, REFERENCE_LAB[c], c === 'W');
     if (d < bestDist) {
       bestDist = d;
       best = c;
@@ -87,8 +141,8 @@ export function classifySingleRgb(rgb: RgbColor): CubeColor {
 
 /**
  * Samples an N x N grid of stickers from an ImageData buffer inside a normalized
- * square ROI [roiX, roiY, roiSize, roiSize] (0..1 relative to image dimensions).
- * Uses trimmed mean inside each cell's inner 38% box to reject borders & specular glare.
+ * square ROI [roi.x, roi.y, roi.w, roi.h] (0..1 relative to image dimensions).
+ * Uses glare-biased trimmed mean inside each cell's inner 40% box to reject borders & specular glare.
  */
 export function sampleCubeGridFromImageData(
   imageData: ImageData,
@@ -105,14 +159,14 @@ export function sampleCubeGridFromImageData(
 
   for (let r = 0; r < size; r++) {
     for (let c = 0; c < size; c++) {
-      // Sample inner 36% of cell to avoid grid lines and plastic borders
-      const x0 = Math.max(0, Math.floor(startX + (c + 0.32) * cellW));
-      const x1 = Math.min(width - 1, Math.ceil(startX + (c + 0.68) * cellW));
-      const y0 = Math.max(0, Math.floor(startY + (r + 0.32) * cellH));
-      const y1 = Math.min(height - 1, Math.ceil(startY + (r + 0.68) * cellH));
+      // Sample inner 40% of cell to avoid grid lines and plastic borders
+      const x0 = Math.max(0, Math.floor(startX + (c + 0.3) * cellW));
+      const x1 = Math.min(width - 1, Math.ceil(startX + (c + 0.7) * cellW));
+      const y0 = Math.max(0, Math.floor(startY + (r + 0.3) * cellH));
+      const y1 = Math.min(height - 1, Math.ceil(startY + (r + 0.7) * cellH));
 
       const pixels: { lum: number; r: number; g: number; b: number }[] = [];
-      const step = Math.max(1, Math.floor((x1 - x0) / 8));
+      const step = Math.max(1, Math.floor((x1 - x0) / 10));
       for (let y = y0; y <= y1; y += step) {
         for (let x = x0; x <= x1; x += step) {
           const idx = (y * width + x) * 4;
@@ -130,9 +184,9 @@ export function sampleCubeGridFromImageData(
       }
 
       pixels.sort((a, b) => a.lum - b.lum);
-      // Trim bottom 15% shadows and top 15% specular glare
-      const lo = Math.floor(pixels.length * 0.15);
-      const hi = Math.max(lo + 1, Math.ceil(pixels.length * 0.85));
+      // Trim bottom 20% shadows/seams and top 28% specular glare highlights
+      const lo = Math.floor(pixels.length * 0.2);
+      const hi = Math.max(lo + 1, Math.ceil(pixels.length * 0.72));
       let sumR = 0;
       let sumG = 0;
       let sumB = 0;
@@ -162,9 +216,132 @@ export interface MergeAnalysisResult {
 }
 
 /**
+ * Solves exact minimum-cost balanced assignment of `total` items into 6 color
+ * buckets of capacity `perFace` using successive shortest augmenting paths on
+ * the 6-node residual color graph.
+ */
+function solveExactBalancedAssignment(
+  costs: Record<CubeColor, number>[],
+  perFace: number
+): CubeColor[] {
+  const total = costs.length;
+  const assigned = new Array<CubeColor>(total);
+  const counts: Record<CubeColor, number> = { W: 0, Y: 0, R: 0, O: 0, G: 0, B: 0 };
+
+  for (let i = 0; i < total; i++) {
+    let bestC: CubeColor = 'W';
+    let bestCost = Infinity;
+    for (const c of ALL_COLORS) {
+      if (costs[i][c] < bestCost) {
+        bestCost = costs[i][c];
+        bestC = c;
+      }
+    }
+    assigned[i] = bestC;
+    counts[bestC]++;
+  }
+
+  // Augment along shortest paths in the 6-color residual graph until all counts === perFace
+  while (true) {
+    const overColor = ALL_COLORS.find((c) => counts[c] > perFace);
+    if (!overColor) break;
+
+    const edgeCost: Record<CubeColor, Record<CubeColor, number>> = {
+      W: { W: Infinity, Y: Infinity, R: Infinity, O: Infinity, G: Infinity, B: Infinity },
+      Y: { W: Infinity, Y: Infinity, R: Infinity, O: Infinity, G: Infinity, B: Infinity },
+      R: { W: Infinity, Y: Infinity, R: Infinity, O: Infinity, G: Infinity, B: Infinity },
+      O: { W: Infinity, Y: Infinity, R: Infinity, O: Infinity, G: Infinity, B: Infinity },
+      G: { W: Infinity, Y: Infinity, R: Infinity, O: Infinity, G: Infinity, B: Infinity },
+      B: { W: Infinity, Y: Infinity, R: Infinity, O: Infinity, G: Infinity, B: Infinity }
+    };
+    const edgeItem: Record<CubeColor, Record<CubeColor, number>> = {
+      W: { W: -1, Y: -1, R: -1, O: -1, G: -1, B: -1 },
+      Y: { W: -1, Y: -1, R: -1, O: -1, G: -1, B: -1 },
+      R: { W: -1, Y: -1, R: -1, O: -1, G: -1, B: -1 },
+      O: { W: -1, Y: -1, R: -1, O: -1, G: -1, B: -1 },
+      G: { W: -1, Y: -1, R: -1, O: -1, G: -1, B: -1 },
+      B: { W: -1, Y: -1, R: -1, O: -1, G: -1, B: -1 }
+    };
+
+    for (let i = 0; i < total; i++) {
+      const u = assigned[i];
+      const baseCost = costs[i][u];
+      for (const v of ALL_COLORS) {
+        if (v === u) continue;
+        const delta = costs[i][v] - baseCost;
+        if (delta < edgeCost[u][v]) {
+          edgeCost[u][v] = delta;
+          edgeItem[u][v] = i;
+        }
+      }
+    }
+
+    // Bellman-Ford on 6 vertices from overColor
+    const dist: Record<CubeColor, number> = {
+      W: Infinity,
+      Y: Infinity,
+      R: Infinity,
+      O: Infinity,
+      G: Infinity,
+      B: Infinity
+    };
+    const prev: Partial<Record<CubeColor, CubeColor>> = {};
+    dist[overColor] = 0;
+
+    for (let iter = 0; iter < 5; iter++) {
+      for (const u of ALL_COLORS) {
+        if (!Number.isFinite(dist[u])) continue;
+        for (const v of ALL_COLORS) {
+          if (u === v || !Number.isFinite(edgeCost[u][v])) continue;
+          const nd = dist[u] + edgeCost[u][v];
+          if (nd < dist[v] - 1e-9) {
+            dist[v] = nd;
+            prev[v] = u;
+          }
+        }
+      }
+    }
+
+    let bestTarget: CubeColor | null = null;
+    let bestTargetDist = Infinity;
+    for (const c of ALL_COLORS) {
+      if (counts[c] < perFace && dist[c] < bestTargetDist) {
+        bestTargetDist = dist[c];
+        bestTarget = c;
+      }
+    }
+
+    if (!bestTarget) break;
+
+    // Apply moves along the shortest augmenting path
+    const path: CubeColor[] = [];
+    let cur: CubeColor | undefined = bestTarget;
+    while (cur) {
+      path.push(cur);
+      if (cur === overColor) break;
+      cur = prev[cur];
+    }
+    path.reverse();
+
+    for (let k = 0; k < path.length - 1; k++) {
+      const u = path[k];
+      const v = path[k + 1];
+      const itemIdx = edgeItem[u][v];
+      if (itemIdx >= 0) {
+        assigned[itemIdx] = v;
+      }
+    }
+    counts[overColor]--;
+    counts[bestTarget]++;
+  }
+
+  return assigned;
+}
+
+/**
  * Merges all 6 captured faces together and performs global lighting-aware
- * CIELAB clustering across all 6 * N * N stickers to distinguish Red/Orange
- * and White/Yellow accurately under real camera lighting.
+ * CIELAB clustering, optimal 1-to-1 cluster-to-color matching, and exact
+ * min-cost balanced assignment across all 6 * N * N stickers.
  */
 export function mergeAndAnalyzeSixFaces(
   captured: Record<FaceId, CapturedFace>,
@@ -187,135 +364,200 @@ export function mergeAndAnalyzeSixFaces(
     }
   }
 
-  // Step 1: Estimate White-balance shift using lowest-chroma bright stickers
+  // Step 1: Robust White-Balance & Exposure Normalization via median of whitest stickers
   const sortedByWhiteness = [...items].sort(
-    (x, y) => Math.hypot(x.lab.a, x.lab.b) - x.lab.L * 0.3 - (Math.hypot(y.lab.a, y.lab.b) - y.lab.L * 0.3)
+    (x, y) =>
+      labChroma(x.lab) - x.lab.L * 0.35 - (labChroma(y.lab) - y.lab.L * 0.35)
   );
   const whiteSlice = sortedByWhiteness.slice(0, perFace);
-  let meanWa = 0;
-  let meanWb = 0;
-  for (const w of whiteSlice) {
-    meanWa += w.lab.a;
-    meanWb += w.lab.b;
-  }
-  meanWa /= whiteSlice.length;
-  meanWb /= whiteSlice.length;
+  const medWa = median(whiteSlice.map((w) => w.lab.a));
+  const medWb = median(whiteSlice.map((w) => w.lab.b));
+  const medWL = median(whiteSlice.map((w) => w.lab.L));
+  const lScale = Math.min(1.35, Math.max(0.85, 92 / Math.max(45, medWL)));
 
-  // Apply gentle white-balance compensation (50% strength to preserve real chroma)
   const normItems = items.map((it) => ({
     ...it,
     lab: {
-      L: it.lab.L,
-      a: it.lab.a - meanWa * 0.45,
-      b: it.lab.b - meanWb * 0.45
+      L: Math.min(100, it.lab.L * lScale),
+      a: it.lab.a - medWa * 0.78,
+      b: it.lab.b - medWb * 0.78
     }
   }));
 
-  // Step 2: Initialize 6 centroids (from centers on odd cubes, or reference Lab otherwise)
-  const centroids: Record<CubeColor, LabColor> = {
-    W: { ...REFERENCE_LAB.W },
-    Y: { ...REFERENCE_LAB.Y },
-    R: { ...REFERENCE_LAB.R },
-    O: { ...REFERENCE_LAB.O },
-    G: { ...REFERENCE_LAB.G },
-    B: { ...REFERENCE_LAB.B }
-  };
+  // Step 2: Unsupervised 6-Cluster Discovery
+  const isOddCube = size % 2 === 1;
+  const midIdx = Math.floor(perFace / 2);
+  const centerIndices = isOddCube
+    ? FACE_ORDER.map((_, fIdx) => fIdx * perFace + midIdx)
+    : [];
 
-  // Refine centroids via 5 iterations of soft K-means initialized from reference Lab
-  let rawAssigned: CubeColor[] = normItems.map((it) => {
-    let best: CubeColor = 'W';
-    let bestD = Infinity;
-    for (const c of ALL_COLORS) {
-      const d = labDistSq(it.lab, centroids[c]);
-      if (d < bestD) {
-        bestD = d;
-        best = c;
+  let centersDistinct = false;
+  if (isOddCube) {
+    let minCenterDistSq = Infinity;
+    for (let i = 0; i < 6; i++) {
+      for (let j = i + 1; j < 6; j++) {
+        const d = labDistSq(
+          normItems[centerIndices[i]].lab,
+          normItems[centerIndices[j]].lab,
+          0.55
+        );
+        if (d < minCenterDistSq) minCenterDistSq = d;
       }
     }
-    return best;
-  });
+    centersDistinct = minCenterDistSq > 120;
+  }
 
-  for (let iter = 0; iter < 5; iter++) {
-    const sums: Record<CubeColor, { L: number; a: number; b: number; n: number }> = {
-      W: { L: 0, a: 0, b: 0, n: 0 },
-      Y: { L: 0, a: 0, b: 0, n: 0 },
-      R: { L: 0, a: 0, b: 0, n: 0 },
-      O: { L: 0, a: 0, b: 0, n: 0 },
-      G: { L: 0, a: 0, b: 0, n: 0 },
-      B: { L: 0, a: 0, b: 0, n: 0 }
-    };
+  const clusterCentroids: LabColor[] = [];
+  const pinnedCluster = new Map<number, number>();
+
+  if (centersDistinct) {
+    for (let k = 0; k < 6; k++) {
+      const idx = centerIndices[k];
+      clusterCentroids.push({ ...normItems[idx].lab });
+      pinnedCluster.set(idx, k);
+    }
+  } else {
+    // K-means++ farthest-point initialization starting from whitest sticker
+    let whitestIdx = 0;
+    let bestWhiteScore = Infinity;
+    for (let i = 0; i < total; i++) {
+      const s = labChroma(normItems[i].lab) - normItems[i].lab.L * 0.35;
+      if (s < bestWhiteScore) {
+        bestWhiteScore = s;
+        whitestIdx = i;
+      }
+    }
+    clusterCentroids.push({ ...normItems[whitestIdx].lab });
+
+    for (let k = 1; k < 6; k++) {
+      let farthestIdx = 0;
+      let maxMinD = -1;
+      for (let i = 0; i < total; i++) {
+        let minD = Infinity;
+        for (let j = 0; j < clusterCentroids.length; j++) {
+          const d = labDistSq(normItems[i].lab, clusterCentroids[j], 0.55);
+          if (d < minD) minD = d;
+        }
+        if (minD > maxMinD) {
+          maxMinD = minD;
+          farthestIdx = i;
+        }
+      }
+      clusterCentroids.push({ ...normItems[farthestIdx].lab });
+    }
+  }
+
+  const clusterAssign = new Array<number>(total).fill(0);
+  for (let iter = 0; iter < 7; iter++) {
+    const sums = Array.from({ length: 6 }, () => ({ L: 0, a: 0, b: 0, n: 0 }));
 
     for (let i = 0; i < total; i++) {
-      const c = rawAssigned[i];
-      sums[c].L += normItems[i].lab.L;
-      sums[c].a += normItems[i].lab.a;
-      sums[c].b += normItems[i].lab.b;
-      sums[c].n++;
+      const pinned = pinnedCluster.get(i);
+      let bestK = pinned ?? 0;
+      if (pinned === undefined) {
+        let bestD = Infinity;
+        for (let k = 0; k < 6; k++) {
+          const d = labDistSq(normItems[i].lab, clusterCentroids[k], 0.55);
+          if (d < bestD) {
+            bestD = d;
+            bestK = k;
+          }
+        }
+      }
+      clusterAssign[i] = bestK;
+      sums[bestK].L += normItems[i].lab.L;
+      sums[bestK].a += normItems[i].lab.a;
+      sums[bestK].b += normItems[i].lab.b;
+      sums[bestK].n++;
     }
 
-    for (const c of ALL_COLORS) {
-      if (sums[c].n > 0) {
-        // Blend 70% observed cluster mean + 30% reference to prevent cluster drift
-        centroids[c] = {
-          L: (sums[c].L / sums[c].n) * 0.7 + REFERENCE_LAB[c].L * 0.3,
-          a: (sums[c].a / sums[c].n) * 0.7 + REFERENCE_LAB[c].a * 0.3,
-          b: (sums[c].b / sums[c].n) * 0.7 + REFERENCE_LAB[c].b * 0.3
+    // Re-seed any empty cluster from the sticker farthest from its current centroid
+    for (let k = 0; k < 6; k++) {
+      if (sums[k].n === 0) {
+        let splitIdx = 0;
+        let maxErr = -1;
+        for (let i = 0; i < total; i++) {
+          if (pinnedCluster.has(i)) continue;
+          const err = labDistSq(normItems[i].lab, clusterCentroids[clusterAssign[i]], 0.55);
+          if (err > maxErr) {
+            maxErr = err;
+            splitIdx = i;
+          }
+        }
+        clusterCentroids[k] = { ...normItems[splitIdx].lab };
+      } else {
+        clusterCentroids[k] = {
+          L: sums[k].L / sums[k].n,
+          a: sums[k].a / sums[k].n,
+          b: sums[k].b / sums[k].n
         };
       }
     }
-
-    rawAssigned = normItems.map((it) => {
-      let best: CubeColor = 'W';
-      let bestD = Infinity;
-      for (const c of ALL_COLORS) {
-        const d = labDistSq(it.lab, centroids[c]);
-        if (d < bestD) {
-          bestD = d;
-          best = c;
-        }
-      }
-      return best;
-    });
   }
 
-  // Step 3: Balanced assignment ensuring exact perFace count per color using greedy min-regret
-  const remaining: Record<CubeColor, number> = {
-    W: perFace,
-    Y: perFace,
-    R: perFace,
-    O: perFace,
-    G: perFace,
-    B: perFace
-  };
-
-  const candidatesPerItem = normItems.map((it, itemIdx) => {
-    const ranked = ALL_COLORS.map((c) => ({
-      color: c,
-      dist: Math.sqrt(labDistSq(it.lab, centroids[c]))
-    })).sort((x, y) => x.dist - y.dist);
-    const margin = ranked[1].dist - ranked[0].dist;
-    return { itemIdx, ranked, margin };
+  // Step 3: Optimal 1-to-1 Bijection (6! = 720) from discovered clusters to CubeColors
+  const costMatrix = clusterCentroids.map((cent) => {
+    const row = {} as Record<CubeColor, number>;
+    for (const c of ALL_COLORS) {
+      row[c] = perceptualCostSq(cent, REFERENCE_LAB[c], c === 'W');
+    }
+    return row;
   });
 
-  // Assign highest-confidence stickers first so ambiguous ones take remaining slots
-  candidatesPerItem.sort((a, b) => b.margin - a.margin);
-
-  const finalColors = new Array<CubeColor>(total);
-  const confidences = new Array<number>(total);
-
-  for (const entry of candidatesPerItem) {
-    let chosen = entry.ranked[0].color;
-    for (const opt of entry.ranked) {
-      if (remaining[opt.color] > 0) {
-        chosen = opt.color;
-        break;
-      }
+  let bestPerm = ALL_COLOR_PERMUTATIONS[0];
+  let bestPermCost = Infinity;
+  for (const perm of ALL_COLOR_PERMUTATIONS) {
+    let totalCost = 0;
+    for (let k = 0; k < 6; k++) {
+      totalCost += costMatrix[k][perm[k]];
     }
-    remaining[chosen]--;
-    finalColors[entry.itemIdx] = chosen;
-    // Normalize margin into [0.2 .. 1.0]
-    confidences[entry.itemIdx] = Math.min(1, Math.max(0.2, entry.margin / 22));
+    if (totalCost < bestPermCost) {
+      bestPermCost = totalCost;
+      bestPerm = perm;
+    }
   }
+
+  const centroids = {} as Record<CubeColor, LabColor>;
+  for (let k = 0; k < 6; k++) {
+    const color = bestPerm[k];
+    // Blend 85% observed cluster centroid + 15% neutral reference
+    centroids[color] = {
+      L: clusterCentroids[k].L * 0.85 + REFERENCE_LAB[color].L * 0.15,
+      a: clusterCentroids[k].a * 0.85 + REFERENCE_LAB[color].a * 0.15,
+      b: clusterCentroids[k].b * 0.85 + REFERENCE_LAB[color].b * 0.15
+    };
+  }
+
+  // Step 4: Exact Min-Cost Balanced Assignment (N^2 per color)
+  const itemCosts: Record<CubeColor, number>[] = normItems.map((it, idx) => {
+    const pinnedK = pinnedCluster.get(idx);
+    const row = {} as Record<CubeColor, number>;
+    if (pinnedK !== undefined) {
+      const pinnedColor = bestPerm[pinnedK];
+      for (const c of ALL_COLORS) {
+        row[c] = c === pinnedColor ? 0 : 1e6;
+      }
+      return row;
+    }
+    for (const c of ALL_COLORS) {
+      row[c] = Math.sqrt(perceptualCostSq(it.lab, centroids[c], c === 'W'));
+    }
+    return row;
+  });
+
+  const finalColors = solveExactBalancedAssignment(itemCosts, perFace);
+
+  const confidences = itemCosts.map((row, idx) => {
+    if (pinnedCluster.has(idx)) return 1;
+    const chosen = finalColors[idx];
+    let secondBest = Infinity;
+    for (const c of ALL_COLORS) {
+      if (c === chosen) continue;
+      if (row[c] < secondBest) secondBest = row[c];
+    }
+    const margin = secondBest - row[chosen];
+    return Math.min(1, Math.max(0.2, (margin + 6) / 26));
+  });
 
   const faces = {} as CubeFaces;
   const confidence = {} as Record<FaceId, number[]>;
