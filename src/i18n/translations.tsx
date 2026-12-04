@@ -89,6 +89,7 @@ export interface TranslationBundle {
   speedFast: string;
   speedNormal: string;
   speedSlow: string;
+  playbackSpeedLabel: string;
   copyBtn: string;
   copiedBtn: string;
   prevBtn: string;
@@ -275,6 +276,7 @@ const en: TranslationBundle = {
   speedFast: 'Fast',
   speedNormal: 'Normal',
   speedSlow: 'Slow',
+  playbackSpeedLabel: 'Playback Speed',
   copyBtn: 'Copy',
   copiedBtn: 'Copied',
   prevBtn: 'Prev',
@@ -476,6 +478,7 @@ const id: TranslationBundle = {
   speedFast: 'Cepat',
   speedNormal: 'Normal',
   speedSlow: 'Lambat',
+  playbackSpeedLabel: 'Kecepatan Putar',
   copyBtn: 'Salin',
   copiedBtn: 'Tersalin',
   prevBtn: 'Mundur',
@@ -677,6 +680,7 @@ const ja: TranslationBundle = {
   speedFast: '速い',
   speedNormal: '標準',
   speedSlow: '遅い',
+  playbackSpeedLabel: '再生速度',
   copyBtn: 'コピー',
   copiedBtn: 'コピー済',
   prevBtn: '前へ',
@@ -878,6 +882,7 @@ const ru: TranslationBundle = {
   speedFast: 'Быстро',
   speedNormal: 'Обычно',
   speedSlow: 'Медленно',
+  playbackSpeedLabel: 'Скорость воспроизведения',
   copyBtn: 'Копия',
   copiedBtn: 'Скопировано',
   prevBtn: 'Назад',
@@ -1079,6 +1084,7 @@ const ar: TranslationBundle = {
   speedFast: 'سريع',
   speedNormal: 'عادي',
   speedSlow: 'بطيء',
+  playbackSpeedLabel: 'سرعة التشغيل',
   copyBtn: 'نسخ',
   copiedBtn: 'تم النسخ',
   prevBtn: 'السابق',

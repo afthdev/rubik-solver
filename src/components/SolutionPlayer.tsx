@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
+  Gauge,
   Pause,
   Play,
   RotateCcw
@@ -21,6 +22,21 @@ interface SolutionPlayerProps {
   onOpenNotation: () => void;
 }
 
+interface SpeedPreset {
+  id: '0.5x' | '1x' | '1.5x' | '2x' | '3x';
+  label: string;
+  intervalMs: number;
+  turnDurationMs: number;
+}
+
+const SPEED_PRESETS: readonly SpeedPreset[] = [
+  { id: '0.5x', label: '0.5×', intervalMs: 2400, turnDurationMs: 560 },
+  { id: '1x', label: '1×', intervalMs: 1400, turnDurationMs: 380 },
+  { id: '1.5x', label: '1.5×', intervalMs: 900, turnDurationMs: 280 },
+  { id: '2x', label: '2×', intervalMs: 620, turnDurationMs: 210 },
+  { id: '3x', label: '3×', intervalMs: 380, turnDurationMs: 145 }
+] as const;
+
 export const SolutionPlayer: React.FC<SolutionPlayerProps> = ({
   initialFaces,
   solution,
@@ -30,7 +46,7 @@ export const SolutionPlayer: React.FC<SolutionPlayerProps> = ({
   const { t } = useI18n();
   const [stepIndex, setStepIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [speedMs, setSpeedMs] = useState(1400);
+  const [speedId, setSpeedId] = useState<SpeedPreset['id']>('1x');
   const [copied, setCopied] = useState(false);
   const [turnAnim, setTurnAnim] = useState<CubeTurnTransition | null>(null);
 
@@ -53,7 +69,9 @@ export const SolutionPlayer: React.FC<SolutionPlayerProps> = ({
   }, [initialFaces, solution]);
 
   const displayFaces = states[Math.min(stepIndex, states.length - 1)];
-  const animDurationMs = speedMs === 850 ? 280 : speedMs === 2200 ? 480 : 380;
+  const activeSpeed = SPEED_PRESETS.find((s) => s.id === speedId) ?? SPEED_PRESETS[1];
+  const speedMs = activeSpeed.intervalMs;
+  const animDurationMs = activeSpeed.turnDurationMs;
 
   useEffect(() => {
     setTurnAnim(null);
@@ -252,16 +270,6 @@ export const SolutionPlayer: React.FC<SolutionPlayerProps> = ({
                 type="button"
                 className="icon-pill-btn"
                 style={{ height: 26, fontSize: 11, padding: '0 8px' }}
-                onClick={() =>
-                  setSpeedMs((s) => (s === 1400 ? 850 : s === 850 ? 2200 : 1400))
-                }
-              >
-                {speedMs === 850 ? t.speedFast : speedMs === 2200 ? t.speedSlow : t.speedNormal}
-              </button>
-              <button
-                type="button"
-                className="icon-pill-btn"
-                style={{ height: 26, fontSize: 11, padding: '0 8px' }}
                 onClick={handleCopy}
               >
                 {copied ? <Check size={12} /> : <Copy size={12} />}
@@ -283,6 +291,33 @@ export const SolutionPlayer: React.FC<SolutionPlayerProps> = ({
                 {mv}
               </button>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* Playback Speed Control */}
+      {total > 0 && (
+        <div className="speed-control-card card-stagger-4">
+          <div className="speed-control-label">
+            <Gauge size={14} />
+            <span>{t.playbackSpeedLabel}</span>
+          </div>
+          <div className="speed-pills" dir="ltr" role="radiogroup" aria-label={t.playbackSpeedLabel}>
+            {SPEED_PRESETS.map((preset) => {
+              const active = preset.id === speedId;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  className={`speed-pill ${active ? 'active' : ''}`}
+                  onClick={() => setSpeedId(preset.id)}
+                >
+                  {preset.label}
+                </button>
+              );
+            })}
           </div>
         </div>
       )}
