@@ -121,6 +121,27 @@ export interface TranslationBundle {
   svgRwLabel: string;
   sec4Title: string;
   ocrTips: [string, string, string, string];
+
+  // Rubik Timer
+  rubikTimerBtn: string;
+  scrambleSection: string;
+  newScrambleBtn: string;
+  scrambleHoldHint: string;
+  howToScrambleBtn: string;
+  finalPatternBtn: string;
+  scrambleStepProgress: (step: number, total: number) => string;
+  scrambleSolvedLabel: string;
+  scrambleDoneLabel: string;
+  tapToStart: string;
+  holdReleaseStart: string;
+  tapToStop: string;
+  bestLabel: string;
+  ao5Label: string;
+  ao12Label: string;
+  finishHistoryTitle: (count: number) => string;
+  noFinishesYet: string;
+  clearAllBtn: string;
+  deleteSolveAria: string;
 }
 
 const EN_MOVE_TARGET = {
@@ -312,7 +333,27 @@ const en: TranslationBundle = {
     'Avoid strong reflections or glare on glossy stickers — tilt slightly if needed.',
     'Follow the 6-side order (F → R → B → L → U → D) without twisting your grip randomly.',
     'After scanning, tap any mismatched sticker on the Review screen before solving.'
-  ]
+  ],
+
+  rubikTimerBtn: 'Rubik Timer',
+  scrambleSection: 'Scramble Pattern & Algorithm',
+  newScrambleBtn: 'New Scramble',
+  scrambleHoldHint: 'Start solved · White Top · Green Front',
+  howToScrambleBtn: 'How to Scramble',
+  finalPatternBtn: 'Final Pattern',
+  scrambleStepProgress: (step, total) => `Scramble ${step}/${total}`,
+  scrambleSolvedLabel: 'Start from solved cube',
+  scrambleDoneLabel: 'Cube scrambled! Ready to solve.',
+  tapToStart: 'Tap timer or hold Space to start',
+  holdReleaseStart: 'Release to start!',
+  tapToStop: 'Tap timer or press any key to stop',
+  bestLabel: 'Best',
+  ao5Label: 'Ao5',
+  ao12Label: 'Ao12',
+  finishHistoryTitle: (n) => `Finish History (${n})`,
+  noFinishesYet: 'No finishes recorded yet. Scramble your cube and start the timer!',
+  clearAllBtn: 'Clear',
+  deleteSolveAria: 'Delete finish'
 };
 
 const ID_MOVE_TARGET: Record<MoveBaseKey, string> = {
@@ -493,7 +534,27 @@ const id: TranslationBundle = {
     'Hindari pantulan lampu berlebih pada stiker mengilap — miringkan sedikit jika perlu.',
     'Ikuti urutan 6 sisi (F → R → B → L → U → D) tanpa memutar genggaman secara acak.',
     'Setelah memindai, ketuk stiker yang kurang sesuai di layar Tinjauan sebelum menyelesaikan.'
-  ]
+  ],
+
+  rubikTimerBtn: 'Timer Rubik',
+  scrambleSection: 'Pola Acak & Algoritma',
+  newScrambleBtn: 'Acak Baru',
+  scrambleHoldHint: 'Mulai terpecahkan · Putih Atas · Hijau Depan',
+  howToScrambleBtn: 'Cara Mengacak',
+  finalPatternBtn: 'Pola Akhir',
+  scrambleStepProgress: (step, total) => `Acak ${step}/${total}`,
+  scrambleSolvedLabel: 'Mulai dari kubus rapi',
+  scrambleDoneLabel: 'Kubus teracak! Siap mulai timer.',
+  tapToStart: 'Ketuk timer atau tahan Spasi untuk mulai',
+  holdReleaseStart: 'Lepaskan untuk mulai!',
+  tapToStop: 'Ketuk timer atau tekan tombol apa saja untuk berhenti',
+  bestLabel: 'Terbaik',
+  ao5Label: 'Ao5',
+  ao12Label: 'Ao12',
+  finishHistoryTitle: (n) => `Daftar Waktu Selesai (${n})`,
+  noFinishesYet: 'Belum ada catatan selesai. Acak kubus lalu jalankan timer!',
+  clearAllBtn: 'Hapus',
+  deleteSolveAria: 'Hapus catatan'
 };
 
 const JA_MOVE_TARGET: Record<MoveBaseKey, string> = {
@@ -674,7 +735,27 @@ const ja: TranslationBundle = {
     '光沢のあるステッカーの強い反射を避け、必要なら少し傾けて撮影してください。',
     '持ち方を崩さずに 6面順 (F → R → B → L → U → D) で撮影してください。',
     '撮影後、色が違う箇所があれば確認画面でタップして修正してから解法を計算してください。'
-  ]
+  ],
+
+  rubikTimerBtn: 'ルービックタイマー',
+  scrambleSection: 'スクランブル模様と手順',
+  newScrambleBtn: '新しい手順',
+  scrambleHoldHint: '完成状態から · 白が上 · 緑が前',
+  howToScrambleBtn: '混ぜ方の手順',
+  finalPatternBtn: '完成後の模様',
+  scrambleStepProgress: (step, total) => `手順 ${step}/${total}`,
+  scrambleSolvedLabel: '揃った状態から開始',
+  scrambleDoneLabel: 'スクランブル完了！計測できます。',
+  tapToStart: 'タップまたは Space 長押しで開始',
+  holdReleaseStart: '離すとスタート！',
+  tapToStop: 'タップまたは任意のキーで停止',
+  bestLabel: 'ベスト',
+  ao5Label: 'Ao5',
+  ao12Label: 'Ao12',
+  finishHistoryTitle: (n) => `タイム履歴 (${n})`,
+  noFinishesYet: 'まだ記録がありません。キューブを混ぜてタイマーを開始しましょう！',
+  clearAllBtn: '全消去',
+  deleteSolveAria: '記録を削除'
 };
 
 const RU_MOVE_TARGET: Record<MoveBaseKey, string> = {
@@ -855,7 +936,27 @@ const ru: TranslationBundle = {
     'Избегайте ярких бликов на глянцевых наклейках — слегка наклоните куб при необходимости.',
     'Следуйте порядку 6 граней (F → R → B → L → U → D), не меняя произвольно хват.',
     'После сканирования проверьте цвета на экране обзора и исправьте ошибки нажатием.'
-  ]
+  ],
+
+  rubikTimerBtn: 'Таймер кубика',
+  scrambleSection: 'Скрамбл и схема сборки',
+  newScrambleBtn: 'Новый скрамбл',
+  scrambleHoldHint: 'Из собранного · Белый сверху · Зелёный спереди',
+  howToScrambleBtn: 'Как запутать',
+  finalPatternBtn: 'Итоговый узор',
+  scrambleStepProgress: (step, total) => `Ход ${step}/${total}`,
+  scrambleSolvedLabel: 'Начните с собранного кубика',
+  scrambleDoneLabel: 'Кубик запутан! Можно запускать таймер.',
+  tapToStart: 'Нажмите или удерживайте Пробел для старта',
+  holdReleaseStart: 'Отпустите для старта!',
+  tapToStop: 'Нажмите экран или любую клавишу для стопа',
+  bestLabel: 'Лучшее',
+  ao5Label: 'Ao5',
+  ao12Label: 'Ao12',
+  finishHistoryTitle: (n) => `История финишей (${n})`,
+  noFinishesYet: 'Пока нет результатов. Запутайте кубик и запустите таймер!',
+  clearAllBtn: 'Очистить',
+  deleteSolveAria: 'Удалить результат'
 };
 
 const AR_MOVE_TARGET: Record<MoveBaseKey, string> = {
@@ -1036,7 +1137,27 @@ const ar: TranslationBundle = {
     'تجنب الانعكاسات القوية والوهج على المربعات اللامعة — أمِل المكعب قليلاً عند الحاجة.',
     'اتبع ترتيب الأوجه الستة (F → R → B → L → U → D) دون تدوير المكعب عشوائياً.',
     'بعد المسح، اضغط على أي مربع غير متطابق في شاشة المراجعة لتصحيحه قبل الحل.'
-  ]
+  ],
+
+  rubikTimerBtn: 'مؤقت روبيك',
+  scrambleSection: 'نمط الخلط والخوارزمية',
+  newScrambleBtn: 'خلط جديد',
+  scrambleHoldHint: 'ابدأ محلولاً · الأبيض أعلى · الأخضر أمام',
+  howToScrambleBtn: 'خطوات الخلط',
+  finalPatternBtn: 'النمط النهائي',
+  scrambleStepProgress: (step, total) => `خلط ${step}/${total}`,
+  scrambleSolvedLabel: 'ابدأ من مكعب محلول',
+  scrambleDoneLabel: 'تم الخلط! جاهز لبدء المؤقت.',
+  tapToStart: 'اضغط المؤقت أو استمر بالضغط على Space للبدء',
+  holdReleaseStart: 'اترك للبدء!',
+  tapToStop: 'اضغط المؤقت أو أي زر للإيقاف',
+  bestLabel: 'الأفضل',
+  ao5Label: 'Ao5',
+  ao12Label: 'Ao12',
+  finishHistoryTitle: (n) => `سجل الإنهاء (${n})`,
+  noFinishesYet: 'لا توجد نتائج بعد. اخلط المكعب ثم ابدأ المؤقت!',
+  clearAllBtn: 'مسح الكل',
+  deleteSolveAria: 'حذف النتيجة'
 };
 
 export const TRANSLATIONS: Record<LanguageCode, TranslationBundle> = {

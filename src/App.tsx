@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { BookOpen, Camera, Check, ChevronDown, Globe, Grid, Home, Shuffle } from 'lucide-react';
+import { BookOpen, Camera, Check, ChevronDown, Globe, Grid, Home, Shuffle, Timer } from 'lucide-react';
 import { applyMoves, createSolvedCube, generateScramble } from './cube/engine';
 import { solveCube } from './cube/solver';
 import {
@@ -15,9 +15,10 @@ import { SUPPORTED_LANGUAGES, useI18n } from './i18n/translations';
 import { CameraScanner } from './components/CameraScanner';
 import { CubeReview } from './components/CubeReview';
 import { NotationGuide } from './components/NotationGuide';
+import { RubikTimer } from './components/RubikTimer';
 import { SolutionPlayer } from './components/SolutionPlayer';
 
-type Screen = 'home' | 'scan' | 'review' | 'solve' | 'guide';
+type Screen = 'home' | 'scan' | 'review' | 'solve' | 'guide' | 'timer';
 
 const CUBE_SIZES: { size: CubeSize; label: string }[] = [
   { size: 2, label: '2×2' },
@@ -291,6 +292,19 @@ export const App: React.FC = () => {
               </button>
             </div>
 
+            <button
+              type="button"
+              className="btn-secondary timer-entry-btn card-stagger-4"
+              onClick={() => {
+                setSolveError(null);
+                setScreen('timer');
+              }}
+            >
+              <Timer size={17} />
+              <span>{t.rubikTimerBtn}</span>
+              <span className="timer-entry-badge">Ao5 · Ao12</span>
+            </button>
+
             <div className="card card-stagger-4" style={{ padding: 14 }}>
               <p className="section-label">{t.howItWorks}</p>
               <ol
@@ -347,6 +361,13 @@ export const App: React.FC = () => {
         )}
 
         {screen === 'guide' && <NotationGuide onBack={() => setScreen(prevScreen)} />}
+
+        {screen === 'timer' && (
+          <RubikTimer
+            initialSize={size}
+            onSizeChange={(nextSize) => setSize(nextSize)}
+          />
+        )}
       </div>
 
       <span className="desktop-badge">{t.desktopBadge}</span>

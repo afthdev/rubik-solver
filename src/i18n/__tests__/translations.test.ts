@@ -26,6 +26,8 @@ describe('i18n Language Switcher Bundles', () => {
       }
       expect(bundle.howSteps).toHaveLength(3);
       expect(bundle.ocrTips).toHaveLength(4);
+      expect(bundle.rubikTimerBtn.length).toBeGreaterThan(0);
+      expect(bundle.finishHistoryTitle(5).length).toBeGreaterThan(0);
     }
 
     expect(SUPPORTED_LANGUAGES.find((l) => l.code === 'ar')?.dir).toBe('rtl');
