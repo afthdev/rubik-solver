@@ -143,6 +143,32 @@ export interface TranslationBundle {
   noFinishesYet: string;
   clearAllBtn: string;
   deleteSolveAria: string;
+
+  // Features Group, Drawer, Settings, History & Footer
+  featuresGroupLabel: string;
+  solveRubikTitle: string;
+  solveRubikDesc: string;
+  rubikTimerDesc: string;
+  menuAria: string;
+  closeMenuAria: string;
+  drawerFeatures: string;
+  drawerPrefs: string;
+  settingsTitle: string;
+  appearanceSection: string;
+  darkModeLabel: string;
+  darkModeDesc: string;
+  languageSection: string;
+  madeByFooter: string;
+  recentSolvesTitle: string;
+  filterAll: string;
+  filterScan: string;
+  filterTimer: string;
+  scanFlag: string;
+  timerFlag: string;
+  noRecentSolves: string;
+  movesCountLabel: (n: number) => string;
+  viewStepsBtn: string;
+  clearHistoryBtn: string;
 }
 
 const EN_MOVE_TARGET = {
@@ -172,7 +198,7 @@ function parseStandardMove(move: string): { key: MoveBaseKey; dir: 'cw' | 'ccw' 
 }
 
 const en: TranslationBundle = {
-  appTitle: 'Rubik Solver',
+  appTitle: 'Play Rubik',
   homeBtn: 'Home',
   notationBtn: 'Notation',
   languageLabel: 'Language',
@@ -355,7 +381,32 @@ const en: TranslationBundle = {
   finishHistoryTitle: (n) => `Finish History (${n})`,
   noFinishesYet: 'No finishes recorded yet. Scramble your cube and start the timer!',
   clearAllBtn: 'Clear',
-  deleteSolveAria: 'Delete finish'
+  deleteSolveAria: 'Delete finish',
+
+  featuresGroupLabel: 'Features',
+  solveRubikTitle: 'Solve Rubik',
+  solveRubikDesc: 'Scan 6 sides with your camera or paint stickers to get 3D solving steps.',
+  rubikTimerDesc: 'Scramble generator, 3D pattern guide, speed timer, Ao5 & Ao12.',
+  menuAria: 'Open menu',
+  closeMenuAria: 'Close menu',
+  drawerFeatures: 'Features',
+  drawerPrefs: 'Preferences',
+  settingsTitle: 'Settings',
+  appearanceSection: 'Appearance',
+  darkModeLabel: 'Dark Mode',
+  darkModeDesc: 'Use dark colors for low-light solving',
+  languageSection: 'Language',
+  madeByFooter: 'Crafted by afthdev',
+  recentSolvesTitle: 'Recent Solves',
+  filterAll: 'All',
+  filterScan: 'Scan',
+  filterTimer: 'Timer',
+  scanFlag: 'Scan',
+  timerFlag: 'Timer',
+  noRecentSolves: 'No solves recorded yet. Scan a cube or stop the timer to log solves!',
+  movesCountLabel: (n) => `${n} moves`,
+  viewStepsBtn: 'View Steps',
+  clearHistoryBtn: 'Clear All'
 };
 
 const ID_MOVE_TARGET: Record<MoveBaseKey, string> = {
@@ -374,7 +425,7 @@ const ID_MOVE_TARGET: Record<MoveBaseKey, string> = {
 };
 
 const id: TranslationBundle = {
-  appTitle: 'Rubik Solver',
+  appTitle: 'Play Rubik',
   homeBtn: 'Beranda',
   notationBtn: 'Notasi',
   languageLabel: 'Bahasa',
@@ -557,7 +608,32 @@ const id: TranslationBundle = {
   finishHistoryTitle: (n) => `Daftar Waktu Selesai (${n})`,
   noFinishesYet: 'Belum ada catatan selesai. Acak kubus lalu jalankan timer!',
   clearAllBtn: 'Hapus',
-  deleteSolveAria: 'Hapus catatan'
+  deleteSolveAria: 'Hapus catatan',
+
+  featuresGroupLabel: 'Fitur',
+  solveRubikTitle: 'Pecahkan Rubik',
+  solveRubikDesc: 'Pindai 6 sisi dengan kamera atau isi warna untuk langkah solusi 3D.',
+  rubikTimerDesc: 'Acak pola, panduan 3D, timer cepat, serta statistik Ao5 & Ao12.',
+  menuAria: 'Buka menu',
+  closeMenuAria: 'Tutup menu',
+  drawerFeatures: 'Fitur',
+  drawerPrefs: 'Preferensi',
+  settingsTitle: 'Pengaturan',
+  appearanceSection: 'Tampilan',
+  darkModeLabel: 'Mode Gelap',
+  darkModeDesc: 'Gunakan tema gelap agar nyaman di ruangan redup',
+  languageSection: 'Bahasa',
+  madeByFooter: 'Dibuat oleh afthdev',
+  recentSolvesTitle: 'Riwayat Solusi',
+  filterAll: 'Semua',
+  filterScan: 'Pindai',
+  filterTimer: 'Timer',
+  scanFlag: 'Pindai',
+  timerFlag: 'Timer',
+  noRecentSolves: 'Belum ada riwayat. Pindai kubus atau hentikan timer untuk mencatat!',
+  movesCountLabel: (n) => `${n} langkah`,
+  viewStepsBtn: 'Lihat Langkah',
+  clearHistoryBtn: 'Hapus Semua'
 };
 
 const JA_MOVE_TARGET: Record<MoveBaseKey, string> = {
@@ -576,7 +652,7 @@ const JA_MOVE_TARGET: Record<MoveBaseKey, string> = {
 };
 
 const ja: TranslationBundle = {
-  appTitle: 'Rubik Solver',
+  appTitle: 'Play Rubik',
   homeBtn: 'ホーム',
   notationBtn: '記号',
   languageLabel: '言語',
@@ -759,7 +835,32 @@ const ja: TranslationBundle = {
   finishHistoryTitle: (n) => `タイム履歴 (${n})`,
   noFinishesYet: 'まだ記録がありません。キューブを混ぜてタイマーを開始しましょう！',
   clearAllBtn: '全消去',
-  deleteSolveAria: '記録を削除'
+  deleteSolveAria: '記録を削除',
+
+  featuresGroupLabel: '機能',
+  solveRubikTitle: 'ルービック解法',
+  solveRubikDesc: 'カメラで6面をスキャン、または手動入力して3D手順を表示します。',
+  rubikTimerDesc: 'スクランブル生成、3D手順ガイド、タイマー、Ao5 / Ao12 記録。',
+  menuAria: 'メニューを開く',
+  closeMenuAria: 'メニューを閉じる',
+  drawerFeatures: '機能一覧',
+  drawerPrefs: '環境設定',
+  settingsTitle: '設定',
+  appearanceSection: '外観',
+  darkModeLabel: 'ダークモード',
+  darkModeDesc: '暗い場所でも見やすい配色に切り替えます',
+  languageSection: '言語',
+  madeByFooter: '作成: afthdev',
+  recentSolvesTitle: '最近の履歴',
+  filterAll: 'すべて',
+  filterScan: 'スキャン',
+  filterTimer: 'タイマー',
+  scanFlag: 'スキャン',
+  timerFlag: 'タイマー',
+  noRecentSolves: 'まだ記録がありません。スキャン解法またはタイマーで記録されます。',
+  movesCountLabel: (n) => `${n} 手`,
+  viewStepsBtn: '手順を見る',
+  clearHistoryBtn: 'すべて削除'
 };
 
 const RU_MOVE_TARGET: Record<MoveBaseKey, string> = {
@@ -778,7 +879,7 @@ const RU_MOVE_TARGET: Record<MoveBaseKey, string> = {
 };
 
 const ru: TranslationBundle = {
-  appTitle: 'Rubik Solver',
+  appTitle: 'Play Rubik',
   homeBtn: 'Главная',
   notationBtn: 'Нотация',
   languageLabel: 'Язык',
@@ -961,7 +1062,32 @@ const ru: TranslationBundle = {
   finishHistoryTitle: (n) => `История финишей (${n})`,
   noFinishesYet: 'Пока нет результатов. Запутайте кубик и запустите таймер!',
   clearAllBtn: 'Очистить',
-  deleteSolveAria: 'Удалить результат'
+  deleteSolveAria: 'Удалить результат',
+
+  featuresGroupLabel: 'Функции',
+  solveRubikTitle: 'Сборка кубика',
+  solveRubikDesc: 'Сканируйте 6 граней камерой или раскрасьте вручную для 3D-решения.',
+  rubikTimerDesc: 'Скрамблы, 3D-инструкция, секундомер, Ao5 и Ao12.',
+  menuAria: 'Открыть меню',
+  closeMenuAria: 'Закрыть меню',
+  drawerFeatures: 'Разделы',
+  drawerPrefs: 'Настройки',
+  settingsTitle: 'Настройки',
+  appearanceSection: 'Оформление',
+  darkModeLabel: 'Тёмная тема',
+  darkModeDesc: 'Тёмные цвета для комфортной сборки при слабом свете',
+  languageSection: 'Язык',
+  madeByFooter: 'Создано afthdev',
+  recentSolvesTitle: 'Недавние сборки',
+  filterAll: 'Все',
+  filterScan: 'Скан',
+  filterTimer: 'Таймер',
+  scanFlag: 'Скан',
+  timerFlag: 'Таймер',
+  noRecentSolves: 'Пока нет записей. Отсканируйте кубик или остановите таймер!',
+  movesCountLabel: (n) => `${n} ходов`,
+  viewStepsBtn: 'Шаги',
+  clearHistoryBtn: 'Очистить всё'
 };
 
 const AR_MOVE_TARGET: Record<MoveBaseKey, string> = {
@@ -980,7 +1106,7 @@ const AR_MOVE_TARGET: Record<MoveBaseKey, string> = {
 };
 
 const ar: TranslationBundle = {
-  appTitle: 'حلال روبيك',
+  appTitle: 'Play Rubik',
   homeBtn: 'الرئيسية',
   notationBtn: 'الرموز',
   languageLabel: 'اللغة',
@@ -1163,7 +1289,32 @@ const ar: TranslationBundle = {
   finishHistoryTitle: (n) => `سجل الإنهاء (${n})`,
   noFinishesYet: 'لا توجد نتائج بعد. اخلط المكعب ثم ابدأ المؤقت!',
   clearAllBtn: 'مسح الكل',
-  deleteSolveAria: 'حذف النتيجة'
+  deleteSolveAria: 'حذف النتيجة',
+
+  featuresGroupLabel: 'الميزات',
+  solveRubikTitle: 'حل المكعب',
+  solveRubikDesc: 'امسح 6 أوجه بالكاميرا أو لوّنها يدوياً للحصول على خطوات الحل ثلاثية الأبعاد.',
+  rubikTimerDesc: 'مولد خلط، دليل ثلاثي الأبعاد، مؤقت سرعة، وحساب Ao5 و Ao12.',
+  menuAria: 'فتح القائمة',
+  closeMenuAria: 'إغلاق القائمة',
+  drawerFeatures: 'الميزات',
+  drawerPrefs: 'التفضيلات',
+  settingsTitle: 'الإعدادات',
+  appearanceSection: 'المظهر',
+  darkModeLabel: 'الوضع الداكن',
+  darkModeDesc: 'استخدم ألواناً داكنة للراحة في الإضاءة المنخفضة',
+  languageSection: 'اللغة',
+  madeByFooter: 'تطوير afthdev',
+  recentSolvesTitle: 'السجل الأخير',
+  filterAll: 'الكل',
+  filterScan: 'مسح',
+  filterTimer: 'مؤقت',
+  scanFlag: 'مسح',
+  timerFlag: 'مؤقت',
+  noRecentSolves: 'لا توجد نتائج مسجلة بعد. امسح مكعباً أو أوقف المؤقت للحفظ!',
+  movesCountLabel: (n) => `${n} حركة`,
+  viewStepsBtn: 'عرض الخطوات',
+  clearHistoryBtn: 'مسح الكل'
 };
 
 export const TRANSLATIONS: Record<LanguageCode, TranslationBundle> = {
@@ -1174,7 +1325,8 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationBundle> = {
   ar
 };
 
-const STORAGE_KEY = 'rubik-solver-lang';
+const STORAGE_KEY = 'play-rubik-lang';
+const LEGACY_STORAGE_KEY = 'rubik-solver-lang';
 
 interface I18nContextValue {
   lang: LanguageCode;
@@ -1193,7 +1345,8 @@ const I18nContext = createContext<I18nContextValue>({
 function readInitialLanguage(): LanguageCode {
   if (typeof window === 'undefined') return 'en';
   try {
-    const saved = window.localStorage.getItem(STORAGE_KEY) as LanguageCode | null;
+    const saved = (window.localStorage.getItem(STORAGE_KEY) ??
+      window.localStorage.getItem(LEGACY_STORAGE_KEY)) as LanguageCode | null;
     if (saved && saved in TRANSLATIONS) return saved;
   } catch {
     // Ignore storage access errors

@@ -1,6 +1,18 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { BookOpen, Camera, Check, ChevronDown, Globe, Grid, Home, Shuffle, Timer } from 'lucide-react';
-import { applyMoves, createSolvedCube, generateScramble } from './cube/engine';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  BookOpen,
+  Camera,
+  ChevronRight,
+  Grid,
+  History,
+  Home,
+  Menu,
+  Settings,
+  Shuffle,
+  Timer,
+  X
+} from 'lucide-react';
+import { applyMoves, cloneCube, createSolvedCube, generateScramble } from './cube/engine';
 import { solveCube } from './cube/solver';
 import {
   CapturedFace,
@@ -10,15 +22,25 @@ import {
   FaceId,
   SolveResult
 } from './cube/types';
+import {
+  loadScanHistory,
+  mergeRecentSolves,
+  RecentSolveItem,
+  saveScanHistory,
+  ScanSolveEntry
+} from './history/solveHistory';
+import { useI18n } from './i18n/translations';
 import { mergeAndAnalyzeSixFaces } from './ocr/colorAnalyzer';
-import { SUPPORTED_LANGUAGES, useI18n } from './i18n/translations';
+import { loadSavedSolves, saveSolves, TimerSolve } from './timer/stats';
 import { CameraScanner } from './components/CameraScanner';
 import { CubeReview } from './components/CubeReview';
 import { NotationGuide } from './components/NotationGuide';
+import { RecentHistory } from './components/RecentHistory';
 import { RubikTimer } from './components/RubikTimer';
+import { SettingsScreen, ThemeMode } from './components/SettingsScreen';
 import { SolutionPlayer } from './components/SolutionPlayer';
 
-type Screen = 'home' | 'scan' | 'review' | 'solve' | 'guide' | 'timer';
+type Screen = 'home' | 'scan' | 'review' | 'solve' | 'guide' | 'timer' | 'history' | 'settings';
 
 const CUBE_SIZES: { size: CubeSize; label: string }[] = [
   { size: 2, label: '2×2' },
@@ -27,13 +49,28 @@ const CUBE_SIZES: { size: CubeSize; label: string }[] = [
   { size: 5, label: '5×5' }
 ];
 
-export const App: React.FC = () => {
-  const { lang, setLang, t, dir } = useI18n();
+const THEME_STORAGE_KEY = 'play-rubik-theme';
 
+function loadInitialTheme(): ThemeMode {
+  if (typeof window === 'undefined') return 'light';
+  try {
+    const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === 'dark' || saved === 'light') return saved;
+    if (window.matchMedia?.('(prefers-color-scheme: dark)').matches) return 'dark';
+  } catch {
+    // Ignore storage access errors
+  }
+  return 'light';
+}
+
+export const App: React.FC = () => {
+  const { t, dir } = useI18n();
+
+  const [theme, setTheme] = useState<ThemeMode>(loadInitialTheme);
   const [size, setSize] = useState<CubeSize>(3);
   const [screen, setScreen] = useState<Screen>('home');
   const [prevScreen, setPrevScreen] = useState<Screen>('home');
-  const [langOpen, setLangOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   const [faces, setFaces] = useState<CubeFaces>(() => createSolvedCube(3));
   const [capturedFaces, setCapturedFaces] = useState<Record<FaceId, CapturedFace> | null>(null);
@@ -43,28 +80,53 @@ export const App: React.FC = () => {
   const [solveError, setSolveError] = useState<string | null>(null);
   const [solution, setSolution] = useState<SolveResult | null>(null);
 
-  const langMenuRef = useRef<HTMLDivElement | null>(null);
+  const [scanHistory, setScanHistory] = useState<ScanSolveEntry[]>(loadScanHistory);
+  const [timerSolves, setTimerSolves] = useState<TimerSolve[]>(loadSavedSolves);
 
   useEffect(() => {
-    if (!langOpen) return;
-    const handleOutside = (e: PointerEvent) => {
-      if (langMenuRef.current && !langMenuRef.current.contains(e.target as Node)) {
-        setLangOpen(false);
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // Ignore storage access errors
+    }
+    if (typeof document !== 'undefined') {
+      document.documentElement.dataset.theme = theme;
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) {
+        metaTheme.setAttribute('content', theme === 'dark' ? '#0b1120' : '#FAFAFA');
       }
-    };
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setLangOpen(false);
-    };
-    document.addEventListener('pointerdown', handleOutside);
-    document.addEventListener('keydown', handleKey);
-    return () => {
-      document.removeEventListener('pointerdown', handleOutside);
-      document.removeEventListener('keydown', handleKey);
-    };
-  }, [langOpen]);
+    }
+  }, [theme]);
 
-  const activeLangMeta =
-    SUPPORTED_LANGUAGES.find((item) => item.code === lang) ?? SUPPORTED_LANGUAGES[0];
+  useEffect(() => {
+    saveScanHistory(scanHistory);
+  }, [scanHistory]);
+
+  useEffect(() => {
+    saveSolves(timerSolves);
+  }, [timerSolves]);
+
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setDrawerOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [drawerOpen]);
+
+  const recentSolves = useMemo(
+    () => mergeRecentSolves(scanHistory, timerSolves),
+    [scanHistory, timerSolves]
+  );
+
+  const navigateTo = (next: Screen) => {
+    if (next !== screen) {
+      setPrevScreen(screen);
+      setScreen(next);
+    }
+    setDrawerOpen(false);
+  };
 
   const selectSize = (nextSize: CubeSize) => {
     setSize(nextSize);
@@ -83,12 +145,14 @@ export const App: React.FC = () => {
       setPrevScreen(screen);
       setScreen('guide');
     }
+    setDrawerOpen(false);
   };
 
   const handleStartScan = (targetFace?: FaceId) => {
     setSolveError(null);
     setRescanTarget(targetFace);
     setScreen('scan');
+    setDrawerOpen(false);
   };
 
   const handleScanComplete = (allSix: Record<FaceId, CapturedFace>) => {
@@ -145,6 +209,15 @@ export const App: React.FC = () => {
     try {
       setSolveError(null);
       const res = solveCube(faces, size);
+      const entry: ScanSolveEntry = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        source: 'scan',
+        size,
+        initialFaces: cloneCube(faces),
+        solution: res,
+        createdAt: Date.now()
+      };
+      setScanHistory((prev) => [entry, ...prev]);
       setSolution(res);
       setScreen('solve');
     } catch (err) {
@@ -152,28 +225,61 @@ export const App: React.FC = () => {
     }
   };
 
+  const handleOpenScanEntry = (entry: ScanSolveEntry) => {
+    setSize(entry.size);
+    setFaces(cloneCube(entry.initialFaces));
+    setSolution(entry.solution);
+    setSolveError(null);
+    setScreen('solve');
+  };
+
+  const handleDeleteHistoryItem = (item: RecentSolveItem) => {
+    if (item.source === 'scan') {
+      setScanHistory((prev) => prev.filter((e) => e.id !== item.id));
+    } else {
+      setTimerSolves((prev) => prev.filter((s) => s.id !== item.id));
+    }
+  };
+
+  const handleClearHistory = () => {
+    setScanHistory([]);
+    setTimerSolves([]);
+  };
+
   return (
-    <div className="app-viewport" dir={dir}>
+    <div className="app-viewport" dir={dir} data-theme={theme}>
       <div className="phone-shell">
         {/* Top Minimalist Header */}
         <header className="topbar">
-          <div
-            className="brand"
-            role="button"
-            tabIndex={0}
-            style={{ cursor: 'pointer' }}
-            onClick={() => setScreen('home')}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') setScreen('home');
-            }}
-          >
-            <div className="brand-mark" aria-hidden="true">
-              <span style={{ background: '#F8FAFC' }} />
-              <span style={{ background: '#DC2626' }} />
-              <span style={{ background: '#16A34A' }} />
-              <span style={{ background: '#2563EB' }} />
+          <div className="topbar-start">
+            <button
+              type="button"
+              className="icon-square-btn"
+              onClick={() => setDrawerOpen(true)}
+              aria-label={t.menuAria}
+              title={t.menuAria}
+            >
+              <Menu size={18} />
+            </button>
+
+            <div
+              className="brand"
+              role="button"
+              tabIndex={0}
+              style={{ cursor: 'pointer' }}
+              onClick={() => navigateTo('home')}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') navigateTo('home');
+              }}
+            >
+              <div className="brand-mark" aria-hidden="true">
+                <span style={{ background: '#F8FAFC' }} />
+                <span style={{ background: '#DC2626' }} />
+                <span style={{ background: '#16A34A' }} />
+                <span style={{ background: '#2563EB' }} />
+              </div>
+              <span className="brand-title">{t.appTitle}</span>
             </div>
-            <span className="brand-title">{t.appTitle}</span>
           </div>
 
           <div className="topbar-actions">
@@ -181,7 +287,7 @@ export const App: React.FC = () => {
               <button
                 type="button"
                 className="icon-pill-btn compact-pill"
-                onClick={() => setScreen('home')}
+                onClick={() => navigateTo('home')}
                 aria-label={t.homeBtn}
                 title={t.homeBtn}
               >
@@ -189,46 +295,6 @@ export const App: React.FC = () => {
                 <span className="pill-label-hide-xs">{t.homeBtn}</span>
               </button>
             )}
-
-            <div className="lang-switcher" ref={langMenuRef}>
-              <button
-                type="button"
-                className={`icon-pill-btn compact-pill ${langOpen ? 'active' : ''}`}
-                aria-haspopup="menu"
-                aria-expanded={langOpen}
-                aria-label={t.languageLabel}
-                onClick={() => setLangOpen((o) => !o)}
-              >
-                <Globe size={14} />
-                <span>{activeLangMeta.short}</span>
-                <ChevronDown size={12} />
-              </button>
-
-              {langOpen && (
-                <div className="lang-menu" role="menu" aria-label={t.languageLabel}>
-                  {SUPPORTED_LANGUAGES.map((opt) => {
-                    const selected = opt.code === lang;
-                    return (
-                      <button
-                        key={opt.code}
-                        type="button"
-                        role="menuitemradio"
-                        aria-checked={selected}
-                        className={`lang-option ${selected ? 'selected' : ''}`}
-                        onClick={() => {
-                          setLang(opt.code);
-                          setLangOpen(false);
-                        }}
-                      >
-                        <span className="lang-option-code">{opt.short}</span>
-                        <span className="lang-option-name">{opt.label}</span>
-                        {selected && <Check size={14} strokeWidth={2.6} />}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
 
             <button
               type="button"
@@ -252,60 +318,97 @@ export const App: React.FC = () => {
               <p className="muted-text">{t.homeDesc}</p>
             </div>
 
-            <div className="card card-stagger-2">
-              <p className="section-label">{t.selectSize}</p>
-              <div className="size-grid">
-                {CUBE_SIZES.map((item) => (
-                  <button
-                    key={item.size}
-                    type="button"
-                    className={`size-btn ${size === item.size ? 'selected' : ''}`}
-                    onClick={() => selectSize(item.size)}
-                  >
-                    <strong>{item.label}</strong>
-                    <span>{t.sizeTags[item.size]}</span>
-                  </button>
-                ))}
+            {/* Grouped Features Section */}
+            <section className="features-group card-stagger-2" aria-label={t.featuresGroupLabel}>
+              <div className="features-group-header">
+                <p className="section-label" style={{ margin: 0 }}>
+                  {t.featuresGroupLabel}
+                </p>
+                <span className="features-count-pill" dir="ltr">
+                  2
+                </span>
               </div>
-            </div>
 
-            <button
-              type="button"
-              className="btn-primary card-stagger-3"
-              onClick={() => {
-                setPartialCapture({});
-                handleStartScan();
-              }}
-            >
-              <Camera size={18} />
-              {t.scanSixSides(size)}
-            </button>
+              {/* Feature 1: Solve Rubik */}
+              <div className="card feature-block">
+                <div className="feature-block-head">
+                  <div className="feature-icon-box">
+                    <Camera size={18} />
+                  </div>
+                  <div className="feature-head-text">
+                    <h2 className="feature-title">{t.solveRubikTitle}</h2>
+                    <p className="feature-desc">{t.solveRubikDesc}</p>
+                  </div>
+                </div>
 
-            <div className="btn-row card-stagger-3">
-              <button type="button" className="btn-secondary" onClick={handleManualPaint}>
-                <Grid size={16} />
-                {t.manualPaint}
+                <div>
+                  <p className="section-label" style={{ marginBottom: 8 }}>
+                    {t.selectSize}
+                  </p>
+                  <div className="size-grid">
+                    {CUBE_SIZES.map((item) => (
+                      <button
+                        key={item.size}
+                        type="button"
+                        className={`size-btn ${size === item.size ? 'selected' : ''}`}
+                        onClick={() => selectSize(item.size)}
+                      >
+                        <strong>{item.label}</strong>
+                        <span>{t.sizeTags[item.size]}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={() => {
+                    setPartialCapture({});
+                    handleStartScan();
+                  }}
+                >
+                  <Camera size={18} />
+                  <span>{t.scanSixSides(size)}</span>
+                </button>
+
+                <div className="btn-row">
+                  <button type="button" className="btn-secondary" onClick={handleManualPaint}>
+                    <Grid size={16} />
+                    <span>{t.manualPaint}</span>
+                  </button>
+                  <button type="button" className="btn-secondary" onClick={handleDemoScramble}>
+                    <Shuffle size={16} />
+                    <span>{t.demoScramble}</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Feature 2: Rubik Timer */}
+              <button
+                type="button"
+                className="card feature-action-card"
+                onClick={() => navigateTo('timer')}
+              >
+                <div className="feature-block-head" style={{ margin: 0 }}>
+                  <div className="feature-icon-box timer">
+                    <Timer size={18} />
+                  </div>
+                  <div className="feature-head-text">
+                    <div className="feature-title-row">
+                      <h2 className="feature-title">{t.rubikTimerBtn}</h2>
+                      <span className="timer-entry-badge" dir="ltr">
+                        Ao5 · Ao12
+                      </span>
+                    </div>
+                    <p className="feature-desc">{t.rubikTimerDesc}</p>
+                  </div>
+                  <ChevronRight size={18} className="feature-chevron" />
+                </div>
               </button>
-              <button type="button" className="btn-secondary" onClick={handleDemoScramble}>
-                <Shuffle size={16} />
-                {t.demoScramble}
-              </button>
-            </div>
+            </section>
 
-            <button
-              type="button"
-              className="btn-secondary timer-entry-btn card-stagger-4"
-              onClick={() => {
-                setSolveError(null);
-                setScreen('timer');
-              }}
-            >
-              <Timer size={17} />
-              <span>{t.rubikTimerBtn}</span>
-              <span className="timer-entry-badge">Ao5 · Ao12</span>
-            </button>
-
-            <div className="card card-stagger-4" style={{ padding: 14 }}>
+            <div className="card card-stagger-3" style={{ padding: 14 }}>
               <p className="section-label">{t.howItWorks}</p>
               <ol
                 style={{
@@ -313,7 +416,7 @@ export const App: React.FC = () => {
                   paddingInlineStart: 18,
                   fontSize: 13,
                   lineHeight: 1.6,
-                  color: '#475569'
+                  color: 'var(--text-secondary)'
                 }}
               >
                 <li>{t.howSteps[0]}</li>
@@ -366,7 +469,138 @@ export const App: React.FC = () => {
           <RubikTimer
             initialSize={size}
             onSizeChange={(nextSize) => setSize(nextSize)}
+            solves={timerSolves}
+            onSolvesChange={setTimerSolves}
           />
+        )}
+
+        {screen === 'history' && (
+          <RecentHistory
+            items={recentSolves}
+            onBack={() => setScreen('home')}
+            onOpenScanSolve={handleOpenScanEntry}
+            onDeleteItem={handleDeleteHistoryItem}
+            onClearAll={handleClearHistory}
+          />
+        )}
+
+        {screen === 'settings' && (
+          <SettingsScreen
+            theme={theme}
+            onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+            onBack={() => setScreen(prevScreen === 'settings' ? 'home' : prevScreen)}
+          />
+        )}
+
+        {/* Persistent Footer (hidden in live camera scanner so viewfinder has max space) */}
+        {screen !== 'scan' && (
+          <footer className="app-footer">
+            <span>{t.madeByFooter}</span>
+          </footer>
+        )}
+
+        {/* Navigation Drawer */}
+        {drawerOpen && (
+          <div
+            className="drawer-backdrop"
+            onClick={() => setDrawerOpen(false)}
+            role="presentation"
+          >
+            <aside
+              className="drawer-panel"
+              role="dialog"
+              aria-modal="true"
+              aria-label={t.menuAria}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="drawer-header">
+                <div className="brand">
+                  <div className="brand-mark" aria-hidden="true">
+                    <span style={{ background: '#F8FAFC' }} />
+                    <span style={{ background: '#DC2626' }} />
+                    <span style={{ background: '#16A34A' }} />
+                    <span style={{ background: '#2563EB' }} />
+                  </div>
+                  <span className="brand-title">{t.appTitle}</span>
+                </div>
+                <button
+                  type="button"
+                  className="icon-square-btn"
+                  onClick={() => setDrawerOpen(false)}
+                  aria-label={t.closeMenuAria}
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <div className="drawer-body">
+                <p className="section-label" style={{ paddingInline: 8 }}>
+                  {t.drawerFeatures}
+                </p>
+
+                <button
+                  type="button"
+                  className={`drawer-nav-item ${screen === 'home' ? 'active' : ''}`}
+                  onClick={() => navigateTo('home')}
+                >
+                  <Camera size={17} />
+                  <span>{t.solveRubikTitle}</span>
+                </button>
+
+                <button
+                  type="button"
+                  className={`drawer-nav-item ${screen === 'timer' ? 'active' : ''}`}
+                  onClick={() => navigateTo('timer')}
+                >
+                  <Timer size={17} />
+                  <span>{t.rubikTimerBtn}</span>
+                </button>
+
+                <button
+                  type="button"
+                  className={`drawer-nav-item ${screen === 'history' ? 'active' : ''}`}
+                  onClick={() => navigateTo('history')}
+                >
+                  <History size={17} />
+                  <span>{t.recentSolvesTitle}</span>
+                  {recentSolves.length > 0 && (
+                    <span className="drawer-badge" dir="ltr">
+                      {recentSolves.length}
+                    </span>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  className={`drawer-nav-item ${screen === 'guide' ? 'active' : ''}`}
+                  onClick={() => navigateTo('guide')}
+                >
+                  <BookOpen size={17} />
+                  <span>{t.notationBtn}</span>
+                </button>
+
+                <div className="drawer-divider" />
+
+                <p className="section-label" style={{ paddingInline: 8 }}>
+                  {t.drawerPrefs}
+                </p>
+
+                <button
+                  type="button"
+                  className={`drawer-nav-item ${screen === 'settings' ? 'active' : ''}`}
+                  onClick={() => navigateTo('settings')}
+                >
+                  <Settings size={17} />
+                  <span>{t.settingsTitle}</span>
+                </button>
+              </div>
+
+              <div className="drawer-footer">
+                <span>{t.appTitle}</span>
+                <strong>afthdev</strong>
+              </div>
+            </aside>
+          </div>
         )}
       </div>
 

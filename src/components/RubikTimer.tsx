@@ -28,13 +28,20 @@ import { Cube3DPreview, CubeTurnTransition } from './Cube3DPreview';
 interface RubikTimerProps {
   initialSize: CubeSize;
   onSizeChange?: (size: CubeSize) => void;
+  solves?: TimerSolve[];
+  onSolvesChange?: React.Dispatch<React.SetStateAction<TimerSolve[]>>;
 }
 
 type TimerPhase = 'idle' | 'holding' | 'ready' | 'running';
 
 const SIZES: CubeSize[] = [2, 3, 4, 5];
 
-export const RubikTimer: React.FC<RubikTimerProps> = ({ initialSize, onSizeChange }) => {
+export const RubikTimer: React.FC<RubikTimerProps> = ({
+  initialSize,
+  onSizeChange,
+  solves: controlledSolves,
+  onSolvesChange
+}) => {
   const { t } = useI18n();
 
   const [size, setSize] = useState<CubeSize>(initialSize);
@@ -48,7 +55,9 @@ export const RubikTimer: React.FC<RubikTimerProps> = ({ initialSize, onSizeChang
   const [elapsedMs, setElapsedMs] = useState(0);
   const [justFinishedPop, setJustFinishedPop] = useState(0);
 
-  const [allSolves, setAllSolves] = useState<TimerSolve[]>(loadSavedSolves);
+  const [internalSolves, setInternalSolves] = useState<TimerSolve[]>(loadSavedSolves);
+  const allSolves = controlledSolves ?? internalSolves;
+  const setAllSolves = onSolvesChange ?? setInternalSolves;
 
   const startTimeRef = useRef<number>(0);
   const rafRef = useRef<number>(0);
@@ -88,10 +97,12 @@ export const RubikTimer: React.FC<RubikTimerProps> = ({ initialSize, onSizeChang
       ? scramble[scrambleStep]
       : null;
 
-  // Persist solves
+  // Persist solves only when uncontrolled (parent persists when controlled)
   useEffect(() => {
-    saveSolves(allSolves);
-  }, [allSolves]);
+    if (!controlledSolves) {
+      saveSolves(internalSolves);
+    }
+  }, [controlledSolves, internalSolves]);
 
   // Auto-playback for "How to Scramble" step-by-step guide
   useEffect(() => {
@@ -200,7 +211,7 @@ export const RubikTimer: React.FC<RubikTimerProps> = ({ initialSize, onSizeChang
     setScramble(next);
     setGuideMode('pattern');
     setScrambleStep(next.length);
-  }, [setPhaseSync]);
+  }, [setAllSolves, setPhaseSync]);
 
   // Cleanup RAF / hold timer on unmount
   useEffect(() => {

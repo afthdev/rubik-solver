@@ -1,4 +1,4 @@
-# Rubik Solver
+# Play Rubik
 
 A minimalist, mobile-first web app for scanning, analyzing, and solving **2×2**, **3×3**, **4×4**, and **5×5** Rubik's cubes using your phone camera.
 
@@ -41,7 +41,7 @@ Rather than solving the cube automatically for you, it captures all 6 sides via 
 ## Project Structure
 
 ```text
-rubik-solver/
+play-rubik/
 ├── index.html                        # Mobile viewport & CSP headers
 ├── vite.config.ts                    # Vite config & security headers
 ├── src/
@@ -80,7 +80,7 @@ rubik-solver/
 ### Install & Run
 
 ```bash
-cd rubik-solver
+cd play-rubik
 npm install
 npm run dev
 ```

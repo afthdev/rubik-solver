@@ -89,12 +89,15 @@ export function findBestSolveId(solves: TimerSolve[]): string | null {
   return bestId;
 }
 
-const STORAGE_KEY = 'rubik-solver-timer-solves-v1';
+const STORAGE_KEY = 'play-rubik-timer-solves-v1';
+const LEGACY_STORAGE_KEY = 'rubik-solver-timer-solves-v1';
 
 export function loadSavedSolves(): TimerSolve[] {
   if (typeof window === 'undefined') return [];
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw =
+      window.localStorage.getItem(STORAGE_KEY) ??
+      window.localStorage.getItem(LEGACY_STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];

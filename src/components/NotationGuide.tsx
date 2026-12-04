@@ -13,10 +13,10 @@ export const NotationGuide: React.FC<NotationGuideProps> = ({ onBack }) => {
 
   return (
     <div className="screen-body screen-enter">
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+      <div className="subscreen-top-row">
         <button type="button" className="icon-pill-btn" onClick={onBack}>
           <ArrowLeft size={15} />
-          {t.backBtn}
+          <span>{t.backBtn}</span>
         </button>
         <span className="section-label" style={{ margin: 0 }}>
           {t.guideTitle}
@@ -94,48 +94,43 @@ export const NotationGuide: React.FC<NotationGuideProps> = ({ onBack }) => {
 
         {/* Minimalist SVG diagram comparing R vs Rw */}
         <svg
-          viewBox="0 0 280 86"
+          viewBox="0 0 320 90"
           width="100%"
-          style={{
-            background: '#f8fafc',
-            borderRadius: 10,
-            border: '1px solid #e2e8f0',
-            direction: 'ltr'
-          }}
+          className="notation-svg-diagram"
           aria-label="Comparison of R and Rw wide moves"
         >
           {/* R (1 layer) */}
-          <text x="68" y="18" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#0f172a">
+          <text x="80" y="18" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="currentColor">
             {t.svgRLabel}
           </text>
           {[0, 1, 2, 3].map((c) =>
             [0, 1, 2, 3].map((r) => (
               <rect
                 key={`r-${r}-${c}`}
-                x={36 + c * 16}
-                y={26 + r * 12}
+                x={48 + c * 16}
+                y={28 + r * 12}
                 width="14"
                 height="10"
                 rx="2"
-                fill={c === 3 ? '#0f172a' : '#e2e8f0'}
+                fill={c === 3 ? '#0f172a' : '#cbd5e1'}
               />
             ))
           )}
 
           {/* Rw (2 layers) */}
-          <text x="208" y="18" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#0f172a">
+          <text x="240" y="18" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="currentColor">
             {t.svgRwLabel}
           </text>
           {[0, 1, 2, 3].map((c) =>
             [0, 1, 2, 3].map((r) => (
               <rect
                 key={`rw-${r}-${c}`}
-                x={176 + c * 16}
-                y={26 + r * 12}
+                x={208 + c * 16}
+                y={28 + r * 12}
                 width="14"
                 height="10"
                 rx="2"
-                fill={c >= 2 ? '#2563eb' : '#e2e8f0'}
+                fill={c >= 2 ? '#2563eb' : '#cbd5e1'}
               />
             ))
           )}

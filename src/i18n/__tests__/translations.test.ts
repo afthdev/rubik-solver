@@ -28,6 +28,10 @@ describe('i18n Language Switcher Bundles', () => {
       expect(bundle.ocrTips).toHaveLength(4);
       expect(bundle.rubikTimerBtn.length).toBeGreaterThan(0);
       expect(bundle.finishHistoryTitle(5).length).toBeGreaterThan(0);
+      expect(bundle.settingsTitle.length).toBeGreaterThan(0);
+      expect(bundle.recentSolvesTitle.length).toBeGreaterThan(0);
+      expect(bundle.madeByFooter).toContain('afthdev');
+      expect(bundle.appTitle).toBe('Play Rubik');
     }
 
     expect(SUPPORTED_LANGUAGES.find((l) => l.code === 'ar')?.dir).toBe('rtl');

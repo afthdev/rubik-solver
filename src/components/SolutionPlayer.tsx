@@ -197,17 +197,10 @@ export const SolutionPlayer: React.FC<SolutionPlayerProps> = ({
           </div>
         </div>
       ) : isFinished ? (
-        <div
-          className="move-hero-card card-stagger-3 solved-celebrate"
-          style={{ background: '#f0fdf4', borderColor: '#bbf7d0' }}
-        >
-          <div>
-            <span className="phase-badge" style={{ background: '#dcfce7', color: '#166534' }}>
-              {t.completeBadge}
-            </span>
-            <div className="move-token-big" style={{ fontSize: 22, color: '#14532d' }}>
-              {t.cubeSolvedTitle}
-            </div>
+        <div className="move-hero-card card-stagger-3 solved-celebrate">
+          <div className="move-hero-main">
+            <span className="phase-badge complete">{t.completeBadge}</span>
+            <div className="move-token-big solved-title">{t.cubeSolvedTitle}</div>
             <p className="muted-text" style={{ fontSize: 13, marginTop: 4 }}>
               {t.allMovesExecuted(total)}
             </p>
@@ -215,7 +208,7 @@ export const SolutionPlayer: React.FC<SolutionPlayerProps> = ({
           <button
             type="button"
             className="btn-secondary"
-            style={{ width: 'auto', padding: '0 14px' }}
+            style={{ width: 'auto', padding: '0 14px', flexShrink: 0 }}
             onClick={() => {
               setIsPlaying(false);
               setTurnAnim(null);
@@ -228,7 +221,7 @@ export const SolutionPlayer: React.FC<SolutionPlayerProps> = ({
         </div>
       ) : (
         <div className="move-hero-card card-stagger-3">
-          <div>
+          <div className="move-hero-main">
             <span className="phase-badge">
               {t.stepProgress(stepIndex + 1, total, localizedPhase)}
             </span>
@@ -242,6 +235,7 @@ export const SolutionPlayer: React.FC<SolutionPlayerProps> = ({
           <button
             type="button"
             className="icon-pill-btn"
+            style={{ flexShrink: 0 }}
             onClick={onOpenNotation}
             title={t.notationBtn}
           >
@@ -254,14 +248,7 @@ export const SolutionPlayer: React.FC<SolutionPlayerProps> = ({
       {/* Algorithm Strip */}
       {total > 0 && (
         <div className="card card-stagger-4" style={{ padding: '10px 12px' }}>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              marginBottom: 8
-            }}
-          >
+          <div className="alg-strip-header">
             <span className="section-label" style={{ margin: 0 }}>
               {t.fullAlgorithm(total)}
             </span>

@@ -91,9 +91,9 @@ export const CubeReview: React.FC<CubeReviewProps> = ({
   return (
     <div className="screen-body screen-enter">
       <div className="card card-stagger-1" style={{ padding: '12px 14px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div>
-            <p className="section-label" style={{ marginBottom: 2 }}>
+        <div className="review-header-row">
+          <div className="review-header-text">
+            <p className="section-label" style={{ marginBottom: 4 }}>
               {t.mergedStateTitle(size)}
             </p>
             <span className="muted-text" style={{ fontSize: 12 }}>
