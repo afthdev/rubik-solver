@@ -1,0 +1,1115 @@
+import React, { createContext, useContext, useEffect, useState } from 'react';
+import { CubeColor, CubeSize, FaceId } from '../cube/types';
+
+export type LanguageCode = 'en' | 'id' | 'ja' | 'ru' | 'ar';
+
+export interface LanguageOption {
+  code: LanguageCode;
+  short: string;
+  label: string;
+  dir: 'ltr' | 'rtl';
+}
+
+export const SUPPORTED_LANGUAGES: readonly LanguageOption[] = [
+  { code: 'en', short: 'EN', label: 'English', dir: 'ltr' },
+  { code: 'id', short: 'ID', label: 'Indonesia', dir: 'ltr' },
+  { code: 'ja', short: 'JA', label: '日本語', dir: 'ltr' },
+  { code: 'ru', short: 'RU', label: 'Русский', dir: 'ltr' },
+  { code: 'ar', short: 'AR', label: 'العربية', dir: 'rtl' }
+] as const;
+
+export interface TranslationBundle {
+  appTitle: string;
+  homeBtn: string;
+  notationBtn: string;
+  languageLabel: string;
+  desktopBadge: string;
+
+  // Home
+  homeEyebrow: string;
+  homeTitle: string;
+  homeDesc: string;
+  selectSize: string;
+  sizeTags: Record<CubeSize, string>;
+  scanSixSides: (size: CubeSize) => string;
+  manualPaint: string;
+  demoScramble: string;
+  howItWorks: string;
+  howSteps: [string, string, string];
+
+  // Camera Scanner
+  cameraUnavailable: string;
+  cameraDenied: string;
+  uploadPhotoFor: (faceTitle: string) => string;
+  invalidImageType: string;
+  imageTooLarge: string;
+  imageDecodeError: string;
+  waitingFrame: string;
+  capturedFaceMsg: (faceTitle: string) => string;
+  sideProgress: (current: number) => string;
+  photoBtn: string;
+  manualNetBtn: string;
+  lightBtn: string;
+  manualBtn: string;
+  captureAria: (faceTitle: string) => string;
+  faceLabels: Record<FaceId, { title: string; guide: string }>;
+
+  // Colors
+  colors: Record<CubeColor, string>;
+
+  // Review
+  mergedStateTitle: (size: CubeSize) => string;
+  reviewHint: string;
+  rescanFace: (face: FaceId) => string;
+  autoBalanceOcr: string;
+  paintBrushColor: string;
+  allStickersBalanced: (count: number) => string;
+  computeSolve: string;
+  unableToSolve: string;
+  missingFaceError: (face: FaceId, expected: number) => string;
+  colorCountMismatch: (colorName: string, actual: number, expected: number) => string;
+  duplicateCenterError: (colorName: string) => string;
+
+  // 3D Preview & Solution Player
+  dragCubeHint: string;
+  resetAngle: string;
+  cube3DAria: string;
+  holdCube: string;
+  frontLabel: string;
+  topLabel: string;
+  alreadySolved: string;
+  zeroMoves: string;
+  completeBadge: string;
+  cubeSolvedTitle: string;
+  allMovesExecuted: (total: number) => string;
+  replayBtn: string;
+  stepProgress: (step: number, total: number, phase: string) => string;
+  hintBtn: string;
+  fullAlgorithm: (total: number) => string;
+  speedFast: string;
+  speedNormal: string;
+  speedSlow: string;
+  copyBtn: string;
+  copiedBtn: string;
+  prevBtn: string;
+  playBtn: string;
+  pauseBtn: string;
+  restartBtn: string;
+  nextBtn: string;
+  editRescanBtn: string;
+
+  // Phases & Moves
+  phases: Record<string, string>;
+  describeMove: (move: string) => string;
+
+  // Notation Guide
+  backBtn: string;
+  guideTitle: string;
+  sec1Title: string;
+  sec1Intro: string;
+  modNoSymbolTitle: string;
+  modNoSymbolDesc: string;
+  modPrimeTitle: string;
+  modPrimeDesc: string;
+  modDoubleTitle: string;
+  modDoubleDesc: string;
+  sec2Title: string;
+  basicFaces: Record<'R' | 'L' | 'U' | 'D' | 'F' | 'B', { title: string; desc: string }>;
+  sec3Title: string;
+  sec3Desc: string;
+  svgRLabel: string;
+  svgRwLabel: string;
+  sec4Title: string;
+  ocrTips: [string, string, string, string];
+}
+
+const EN_MOVE_TARGET = {
+  U: 'Top layer',
+  D: 'Bottom layer',
+  R: 'Right layer',
+  L: 'Left layer',
+  F: 'Front layer',
+  B: 'Back layer',
+  Uw: 'Top 2 layers',
+  Dw: 'Bottom 2 layers',
+  Rw: 'Right 2 layers',
+  Lw: 'Left 2 layers',
+  Fw: 'Front 2 layers',
+  Bw: 'Back 2 layers'
+} as const;
+
+type MoveBaseKey = keyof typeof EN_MOVE_TARGET;
+
+function parseStandardMove(move: string): { key: MoveBaseKey; dir: 'cw' | 'ccw' | 'double' } | null {
+  const m = /^([UDRLFB]w?)(['2]?)$/.exec(move.trim());
+  if (!m) return null;
+  const key = m[1] as MoveBaseKey;
+  if (!(key in EN_MOVE_TARGET)) return null;
+  const dir = m[2] === '2' ? 'double' : m[2] === "'" ? 'ccw' : 'cw';
+  return { key, dir };
+}
+
+const en: TranslationBundle = {
+  appTitle: 'Rubik Solver',
+  homeBtn: 'Home',
+  notationBtn: 'Notation',
+  languageLabel: 'Language',
+  desktopBadge: 'Mobile-first viewport · Requires phone camera for live OCR scanning',
+
+  homeEyebrow: 'Mobile Camera Cube Solver',
+  homeTitle: 'Scan 6 sides. Solve step by step.',
+  homeDesc:
+    'Point your phone camera at each face to capture colors, merge all 6 sides, and get a clean algorithm to solve it yourself.',
+  selectSize: 'Select Cube Size',
+  sizeTags: { 2: 'Pocket', 3: 'Classic', 4: 'Revenge', 5: 'Professor' },
+  scanSixSides: (s) => `Scan 6 Sides (${s}×${s})`,
+  manualPaint: 'Manual Paint',
+  demoScramble: 'Demo Scramble',
+  howItWorks: 'How It Works',
+  howSteps: [
+    'Capture all 6 sides (F → R → B → L → U → D) using the OCR grid.',
+    'Review the merged cube and tap any sticker if lighting caused a misread.',
+    'Follow the visual 3D step-by-step moves to solve on your own.'
+  ],
+
+  cameraUnavailable:
+    'Camera API is unavailable in this browser context. Use Upload Photo or Manual Paint below.',
+  cameraDenied:
+    'Camera permission denied or no camera found. You can upload a photo of each face or paint colors manually.',
+  uploadPhotoFor: (faceTitle) => `Upload Photo for ${faceTitle}`,
+  invalidImageType: 'Please upload a JPEG, PNG, or WebP image.',
+  imageTooLarge: 'Image is too large (max 10 MB).',
+  imageDecodeError: 'Could not decode uploaded image.',
+  waitingFrame: 'Waiting for camera frame...',
+  capturedFaceMsg: (faceTitle) => `Captured ${faceTitle}`,
+  sideProgress: (current) => `Side ${current}/6`,
+  photoBtn: 'Photo',
+  manualNetBtn: 'Manual Net',
+  lightBtn: 'Light',
+  manualBtn: 'Manual',
+  captureAria: (faceTitle) => `Capture ${faceTitle}`,
+  faceLabels: {
+    F: {
+      title: 'Front (F)',
+      guide: 'Hold your cube upright and point the Front face straight at the camera.'
+    },
+    R: {
+      title: 'Right (R)',
+      guide: 'Turn the cube 90° left so the Right side now faces the camera.'
+    },
+    B: {
+      title: 'Back (B)',
+      guide: 'Turn the cube 90° left again so the Back side faces the camera.'
+    },
+    L: {
+      title: 'Left (L)',
+      guide: 'Turn the cube 90° left again so the Left side faces the camera.'
+    },
+    U: {
+      title: 'Top / Up (U)',
+      guide: 'Return to Front, then tilt the Top face down toward the camera.'
+    },
+    D: {
+      title: 'Bottom / Down (D)',
+      guide: 'Return to Front, then tilt the Bottom face up toward the camera.'
+    }
+  },
+
+  colors: {
+    W: 'White',
+    R: 'Red',
+    G: 'Green',
+    Y: 'Yellow',
+    O: 'Orange',
+    B: 'Blue'
+  },
+
+  mergedStateTitle: (s) => `Merged 6-Side State (${s}×${s})`,
+  reviewHint: 'Pick a color below, then tap any sticker to correct it.',
+  rescanFace: (f) => `Re-scan ${f}`,
+  autoBalanceOcr: 'Auto-Balance OCR',
+  paintBrushColor: 'Paint Brush Color',
+  allStickersBalanced: (n) => `All ${n} stickers balanced. Ready to compute solution.`,
+  computeSolve: 'Compute Solve Algorithm',
+  unableToSolve: 'Unable to solve this cube state.',
+  missingFaceError: (f, exp) => `Face ${f} does not have ${exp} stickers.`,
+  colorCountMismatch: (c, act, exp) => `${c} has ${act} stickers (expected ${exp}).`,
+  duplicateCenterError: (c) => `Center color ${c} appears on multiple faces.`,
+
+  dragCubeHint: 'Drag cube to inspect all sides',
+  resetAngle: 'Reset Angle',
+  cube3DAria: "3D Rubik's Cube Preview",
+  holdCube: 'Hold Cube:',
+  frontLabel: 'Front',
+  topLabel: 'Top',
+  alreadySolved: 'Already Solved',
+  zeroMoves: '0 moves',
+  completeBadge: 'Complete',
+  cubeSolvedTitle: 'Cube Solved!',
+  allMovesExecuted: (n) => `All ${n} moves executed.`,
+  replayBtn: 'Replay',
+  stepProgress: (step, total, phase) => `Step ${step}/${total} · ${phase}`,
+  hintBtn: 'Hint',
+  fullAlgorithm: (n) => `Full Algorithm (${n} moves)`,
+  speedFast: 'Fast',
+  speedNormal: 'Normal',
+  speedSlow: 'Slow',
+  copyBtn: 'Copy',
+  copiedBtn: 'Copied',
+  prevBtn: 'Prev',
+  playBtn: 'Play',
+  pauseBtn: 'Pause',
+  restartBtn: 'Restart',
+  nextBtn: 'Next',
+  editRescanBtn: 'Edit / Re-scan Cube',
+
+  phases: {
+    'Optimal Solve': 'Optimal Solve',
+    'Two-Phase Solve': 'Two-Phase Solve',
+    '1. Solve Centers': '1. Solve Centers',
+    '2. Pair Edges': '2. Pair Edges',
+    '2. Pair Tredges': '2. Pair Tredges',
+    '3. Fix 4×4 Parity': '3. Fix 4×4 Parity',
+    '3. Solve as 3×3': '3. Solve as 3×3',
+    '4. Solve as 3×3': '4. Solve as 3×3'
+  },
+  describeMove: (move) => {
+    const parsed = parseStandardMove(move);
+    if (!parsed) return `Execute move ${move}`;
+    const target = EN_MOVE_TARGET[parsed.key];
+    if (parsed.dir === 'double') return `Turn ${target} 180°`;
+    if (parsed.dir === 'ccw') return `Turn ${target} counter-clockwise 90°`;
+    return `Turn ${target} clockwise 90°`;
+  },
+
+  backBtn: 'Back',
+  guideTitle: 'Notation & Camera Guide',
+  sec1Title: '1. Reading Turn Symbols',
+  sec1Intro: 'Imagine looking straight at the face being turned. Every letter means a 90° turn:',
+  modNoSymbolTitle: 'No symbol:',
+  modNoSymbolDesc: 'Turn 90° Clockwise.',
+  modPrimeTitle: "Apostrophe ('):",
+  modPrimeDesc: 'Turn 90° Counter-Clockwise (prime).',
+  modDoubleTitle: 'Number 2:',
+  modDoubleDesc: 'Turn 180° (half-turn, either direction).',
+  sec2Title: '2. The 6 Faces (2×2 to 5×5)',
+  basicFaces: {
+    R: { title: 'Right', desc: 'Turn the Right layer clockwise (away from you).' },
+    L: { title: 'Left', desc: 'Turn the Left layer clockwise (toward you).' },
+    U: { title: 'Up (Top)', desc: 'Turn the Top layer clockwise (right-to-left in front).' },
+    D: { title: 'Down (Bottom)', desc: 'Turn the Bottom layer clockwise (left-to-right in front).' },
+    F: { title: 'Front', desc: 'Turn the Front face clockwise (like a clock facing you).' },
+    B: { title: 'Back', desc: 'Turn the Back face clockwise (looking from behind).' }
+  },
+  sec3Title: '3. Wide Moves for 4×4 & 5×5 ("w")',
+  sec3Desc:
+    'Big cubes use wide turns marked with a lowercase w (e.g. Rw, Uw\', Dw2). Turn the outer 2 layers together as one block:',
+  svgRLabel: 'R (outer 1 layer)',
+  svgRwLabel: 'Rw (outer 2 layers)',
+  sec4Title: '4. Tips for Accurate OCR Capture',
+  ocrTips: [
+    'Align the cube face squarely inside the camera grid box.',
+    'Avoid strong reflections or glare on glossy stickers — tilt slightly if needed.',
+    'Follow the 6-side order (F → R → B → L → U → D) without twisting your grip randomly.',
+    'After scanning, tap any mismatched sticker on the Review screen before solving.'
+  ]
+};
+
+const ID_MOVE_TARGET: Record<MoveBaseKey, string> = {
+  U: 'Lapisan Atas',
+  D: 'Lapisan Bawah',
+  R: 'Lapisan Kanan',
+  L: 'Lapisan Kiri',
+  F: 'Lapisan Depan',
+  B: 'Lapisan Belakang',
+  Uw: '2 lapisan Atas',
+  Dw: '2 lapisan Bawah',
+  Rw: '2 lapisan Kanan',
+  Lw: '2 lapisan Kiri',
+  Fw: '2 lapisan Depan',
+  Bw: '2 lapisan Belakang'
+};
+
+const id: TranslationBundle = {
+  appTitle: 'Rubik Solver',
+  homeBtn: 'Beranda',
+  notationBtn: 'Notasi',
+  languageLabel: 'Bahasa',
+  desktopBadge: 'Tampilan mobile · Memerlukan kamera HP untuk pemindaian OCR langsung',
+
+  homeEyebrow: 'Pemecah Kubus Kamera Seluler',
+  homeTitle: 'Pindai 6 sisi. Selesaikan langkah demi langkah.',
+  homeDesc:
+    'Arahkan kamera ponsel ke tiap sisi untuk menangkap warna, gabungkan semua 6 sisi, dan dapatkan algoritma langkah penyelesaiannya.',
+  selectSize: 'Pilih Ukuran Kubus',
+  sizeTags: { 2: 'Saku', 3: 'Klasik', 4: 'Revenge', 5: 'Profesor' },
+  scanSixSides: (s) => `Pindai 6 Sisi (${s}×${s})`,
+  manualPaint: 'Isi Manual',
+  demoScramble: 'Acak Demo',
+  howItWorks: 'Cara Kerja',
+  howSteps: [
+    'Tangkap semua 6 sisi (F → R → B → L → U → D) menggunakan kisi OCR.',
+    'Periksa gabungan kubus dan ketuk stiker mana pun jika pencahayaan salah baca.',
+    'Ikuti gerakan visual 3D langkah demi langkah untuk menyelesaikannya sendiri.'
+  ],
+
+  cameraUnavailable:
+    'API Kamera tidak tersedia di browser ini. Gunakan Unggah Foto atau Isi Manual di bawah.',
+  cameraDenied:
+    'Izin kamera ditolak atau kamera tidak ditemukan. Anda dapat mengunggah foto tiap sisi atau mewarnai manual.',
+  uploadPhotoFor: (faceTitle) => `Unggah Foto untuk ${faceTitle}`,
+  invalidImageType: 'Silakan unggah gambar JPEG, PNG, atau WebP.',
+  imageTooLarge: 'Ukuran gambar terlalu besar (maks 10 MB).',
+  imageDecodeError: 'Tidak dapat membaca gambar yang diunggah.',
+  waitingFrame: 'Menunggu frame kamera...',
+  capturedFaceMsg: (faceTitle) => `${faceTitle} berhasil ditangkap`,
+  sideProgress: (current) => `Sisi ${current}/6`,
+  photoBtn: 'Foto',
+  manualNetBtn: 'Jaring Manual',
+  lightBtn: 'Lampu',
+  manualBtn: 'Manual',
+  captureAria: (faceTitle) => `Tangkap ${faceTitle}`,
+  faceLabels: {
+    F: {
+      title: 'Depan (F)',
+      guide: 'Pegang kubus tegak dan arahkan sisi Depan lurus ke kamera.'
+    },
+    R: {
+      title: 'Kanan (R)',
+      guide: 'Putar kubus 90° ke kiri agar sisi Kanan menghadap kamera.'
+    },
+    B: {
+      title: 'Belakang (B)',
+      guide: 'Putar kubus 90° ke kiri lagi agar sisi Belakang menghadap kamera.'
+    },
+    L: {
+      title: 'Kiri (L)',
+      guide: 'Putar kubus 90° ke kiri lagi agar sisi Kiri menghadap kamera.'
+    },
+    U: {
+      title: 'Atas / Up (U)',
+      guide: 'Kembali ke Depan, lalu miringkan sisi Atas turun menghadap kamera.'
+    },
+    D: {
+      title: 'Bawah / Down (D)',
+      guide: 'Kembali ke Depan, lalu miringkan sisi Bawah naik menghadap kamera.'
+    }
+  },
+
+  colors: {
+    W: 'Putih',
+    R: 'Merah',
+    G: 'Hijau',
+    Y: 'Kuning',
+    O: 'Oranye',
+    B: 'Biru'
+  },
+
+  mergedStateTitle: (s) => `Gabungan 6 Sisi (${s}×${s})`,
+  reviewHint: 'Pilih warna di bawah, lalu ketuk stiker untuk memperbaiki.',
+  rescanFace: (f) => `Pindai Ulang ${f}`,
+  autoBalanceOcr: 'Seimbangkan OCR',
+  paintBrushColor: 'Warna Kuas',
+  allStickersBalanced: (n) => `Semua ${n} stiker seimbang. Siap menghitung solusi.`,
+  computeSolve: 'Hitung Algoritma Solusi',
+  unableToSolve: 'Tidak dapat menyelesaikan konfigurasi kubus ini.',
+  missingFaceError: (f, exp) => `Sisi ${f} tidak memiliki ${exp} stiker.`,
+  colorCountMismatch: (c, act, exp) => `Warna ${c} berjumlah ${act} stiker (seharusnya ${exp}).`,
+  duplicateCenterError: (c) => `Warna tengah ${c} muncul di lebih dari satu sisi.`,
+
+  dragCubeHint: 'Geser kubus untuk melihat semua sisi',
+  resetAngle: 'Reset Sudut',
+  cube3DAria: 'Pratinjau Kubus Rubik 3D',
+  holdCube: 'Pegang Kubus:',
+  frontLabel: 'Depan',
+  topLabel: 'Atas',
+  alreadySolved: 'Sudah Terselesaikan',
+  zeroMoves: '0 langkah',
+  completeBadge: 'Selesai',
+  cubeSolvedTitle: 'Kubus Selesai!',
+  allMovesExecuted: (n) => `Semua ${n} langkah telah dijalankan.`,
+  replayBtn: 'Ulangi',
+  stepProgress: (step, total, phase) => `Langkah ${step}/${total} · ${phase}`,
+  hintBtn: 'Panduan',
+  fullAlgorithm: (n) => `Algoritma Lengkap (${n} langkah)`,
+  speedFast: 'Cepat',
+  speedNormal: 'Normal',
+  speedSlow: 'Lambat',
+  copyBtn: 'Salin',
+  copiedBtn: 'Tersalin',
+  prevBtn: 'Mundur',
+  playBtn: 'Putar',
+  pauseBtn: 'Jeda',
+  restartBtn: 'Ulang',
+  nextBtn: 'Lanjut',
+  editRescanBtn: 'Edit / Pindai Ulang',
+
+  phases: {
+    'Optimal Solve': 'Solusi Optimal',
+    'Two-Phase Solve': 'Solusi Dua Fase',
+    '1. Solve Centers': '1. Selesaikan Tengah',
+    '2. Pair Edges': '2. Pasangkan Tepi',
+    '2. Pair Tredges': '2. Pasangkan Tepi 3-Bagian',
+    '3. Fix 4×4 Parity': '3. Perbaiki Paritas 4×4',
+    '3. Solve as 3×3': '3. Selesaikan sebagai 3×3',
+    '4. Solve as 3×3': '4. Selesaikan sebagai 3×3'
+  },
+  describeMove: (move) => {
+    const parsed = parseStandardMove(move);
+    if (!parsed) return `Jalankan gerakan ${move}`;
+    const target = ID_MOVE_TARGET[parsed.key];
+    if (parsed.dir === 'double') return `Putar ${target} 180°`;
+    if (parsed.dir === 'ccw') return `Putar ${target} berlawanan jarum jam 90°`;
+    return `Putar ${target} searah jarum jam 90°`;
+  },
+
+  backBtn: 'Kembali',
+  guideTitle: 'Panduan Notasi & Kamera',
+  sec1Title: '1. Membaca Simbol Putaran',
+  sec1Intro: 'Bayangkan melihat lurus ke sisi yang diputar. Setiap huruf berarti putaran 90°:',
+  modNoSymbolTitle: 'Tanpa simbol:',
+  modNoSymbolDesc: 'Putar 90° Searah Jarum Jam.',
+  modPrimeTitle: "Apostrof ('):",
+  modPrimeDesc: 'Putar 90° Berlawanan Jarum Jam (aksen).',
+  modDoubleTitle: 'Angka 2:',
+  modDoubleDesc: 'Putar 180° (setengah putaran, ke arah mana saja).',
+  sec2Title: '2. 6 Sisi Kubus (2×2 hingga 5×5)',
+  basicFaces: {
+    R: { title: 'Kanan (Right)', desc: 'Putar lapisan Kanan searah jarum jam (menjauh dari Anda).' },
+    L: { title: 'Kiri (Left)', desc: 'Putar lapisan Kiri searah jarum jam (mendekat ke Anda).' },
+    U: { title: 'Atas (Up)', desc: 'Putar lapisan Atas searah jarum jam (kanan ke kiri di depan).' },
+    D: { title: 'Bawah (Down)', desc: 'Putar lapisan Bawah searah jarum jam (kiri ke kanan di depan).' },
+    F: { title: 'Depan (Front)', desc: 'Putar sisi Depan searah jarum jam (seperti jam di depan Anda).' },
+    B: { title: 'Belakang (Back)', desc: 'Putar sisi Belakang searah jarum jam (dilihat dari belakang).' }
+  },
+  sec3Title: '3. Putaran Lebar 4×4 & 5×5 ("w")',
+  sec3Desc:
+    'Kubus besar memakai putaran lebar bertanda huruf w kecil (mis. Rw, Uw\', Dw2). Putar 2 lapisan terluar bersamaan:',
+  svgRLabel: 'R (1 lapisan luar)',
+  svgRwLabel: 'Rw (2 lapisan luar)',
+  sec4Title: '4. Tips Pemindaian OCR Akurat',
+  ocrTips: [
+    'Posisikan sisi kubus tepat lurus di dalam kotak kisi kamera.',
+    'Hindari pantulan lampu berlebih pada stiker mengilap — miringkan sedikit jika perlu.',
+    'Ikuti urutan 6 sisi (F → R → B → L → U → D) tanpa memutar genggaman secara acak.',
+    'Setelah memindai, ketuk stiker yang kurang sesuai di layar Tinjauan sebelum menyelesaikan.'
+  ]
+};
+
+const JA_MOVE_TARGET: Record<MoveBaseKey, string> = {
+  U: '上面',
+  D: '下面',
+  R: '右面',
+  L: '左面',
+  F: '前面',
+  B: '背面',
+  Uw: '上2層',
+  Dw: '下2層',
+  Rw: '右2層',
+  Lw: '左2層',
+  Fw: '前2層',
+  Bw: '後2層'
+};
+
+const ja: TranslationBundle = {
+  appTitle: 'Rubik Solver',
+  homeBtn: 'ホーム',
+  notationBtn: '記号',
+  languageLabel: '言語',
+  desktopBadge: 'モバイル向け画面 · ライブOCRスキャンにはスマホカメラが必要です',
+
+  homeEyebrow: 'モバイルカメラ ルービックソルバー',
+  homeTitle: '6面をスキャン。手順通りに解法。',
+  homeDesc:
+    '各面にカメラを向けて色を読み取り、6面を統合して自分で解けるわかりやすい手順を表示します。',
+  selectSize: 'キューブのサイズを選択',
+  sizeTags: { 2: '2×2', 3: '定番', 4: 'リベンジ', 5: 'プロ' },
+  scanSixSides: (s) => `6面をスキャン (${s}×${s})`,
+  manualPaint: '手動入力',
+  demoScramble: 'デモスクランブル',
+  howItWorks: '使い方',
+  howSteps: [
+    'OCRグリッドに合わせて6面 (F → R → B → L → U → D) を順番に撮影します。',
+    '統合された展開図を確認し、照明で誤認識したステッカーがあればタップで修正します。',
+    '3Dアニメーションの手順に従って自分の手で完成させます。'
+  ],
+
+  cameraUnavailable:
+    'このブラウザ環境ではカメラAPIを利用できません。写真アップロードまたは手動入力をご利用ください。',
+  cameraDenied:
+    'カメラの許可が拒否されたかカメラが見つかりません。各面の写真をアップロードするか手動で色を設定できます。',
+  uploadPhotoFor: (faceTitle) => `${faceTitle} の写真をアップロード`,
+  invalidImageType: 'JPEG、PNG、または WebP 画像をアップロードしてください。',
+  imageTooLarge: '画像サイズが大きすぎます（最大 10 MB）。',
+  imageDecodeError: 'アップロードされた画像を読み込めませんでした。',
+  waitingFrame: 'カメラ映像を待機中...',
+  capturedFaceMsg: (faceTitle) => `${faceTitle} を取得しました`,
+  sideProgress: (current) => `面 ${current}/6`,
+  photoBtn: '写真',
+  manualNetBtn: '手動展開図',
+  lightBtn: 'ライト',
+  manualBtn: '手動',
+  captureAria: (faceTitle) => `${faceTitle} を撮影`,
+  faceLabels: {
+    F: {
+      title: '前面 (F)',
+      guide: 'キューブをまっすぐ持ち、前面をカメラに正面から向けてください。'
+    },
+    R: {
+      title: '右面 (R)',
+      guide: 'キューブを左に90°回し、右面をカメラに向けてください。'
+    },
+    B: {
+      title: '背面 (B)',
+      guide: 'さらに左に90°回し、背面をカメラに向けてください。'
+    },
+    L: {
+      title: '左面 (L)',
+      guide: 'さらに左に90°回し、左面をカメラに向けてください。'
+    },
+    U: {
+      title: '上面 (U)',
+      guide: '前面に戻してから、上面を手前に傾けてカメラに向けてください。'
+    },
+    D: {
+      title: '下面 (D)',
+      guide: '前面に戻してから、下面を上向きに傾けてカメラに向けてください。'
+    }
+  },
+
+  colors: {
+    W: '白',
+    R: '赤',
+    G: '緑',
+    Y: '黄',
+    O: 'オレンジ',
+    B: '青'
+  },
+
+  mergedStateTitle: (s) => `統合済み6面 (${s}×${s})`,
+  reviewHint: '下の色を選び、修正したいステッカーをタップしてください。',
+  rescanFace: (f) => `${f} を再スキャン`,
+  autoBalanceOcr: 'OCR自動補正',
+  paintBrushColor: 'ブラシの色',
+  allStickersBalanced: (n) => `全 ${n} 枚のステッカーが揃いました。解法を計算できます。`,
+  computeSolve: '解法を計算する',
+  unableToSolve: 'このキューブの状態は解けませんでした。',
+  missingFaceError: (f, exp) => `面 ${f} のステッカー数が ${exp} 枚ではありません。`,
+  colorCountMismatch: (c, act, exp) => `${c} が ${act} 枚あります（必要: ${exp} 枚）。`,
+  duplicateCenterError: (c) => `センター色 ${c} が複数の面に重複しています。`,
+
+  dragCubeHint: 'ドラッグして全面を確認',
+  resetAngle: '角度をリセット',
+  cube3DAria: '3Dルービックキューブ プレビュー',
+  holdCube: '持ち方:',
+  frontLabel: '前',
+  topLabel: '上',
+  alreadySolved: 'すでに完成しています',
+  zeroMoves: '0 手',
+  completeBadge: '完了',
+  cubeSolvedTitle: '完成しました！',
+  allMovesExecuted: (n) => `全 ${n} 手が完了しました。`,
+  replayBtn: '最初から',
+  stepProgress: (step, total, phase) => `手順 ${step}/${total} · ${phase}`,
+  hintBtn: 'ヒント',
+  fullAlgorithm: (n) => `全手順 (${n} 手)`,
+  speedFast: '速い',
+  speedNormal: '標準',
+  speedSlow: '遅い',
+  copyBtn: 'コピー',
+  copiedBtn: 'コピー済',
+  prevBtn: '前へ',
+  playBtn: '再生',
+  pauseBtn: '一時停止',
+  restartBtn: 'やり直す',
+  nextBtn: '次へ',
+  editRescanBtn: '編集 / 再スキャン',
+
+  phases: {
+    'Optimal Solve': '最短解法',
+    'Two-Phase Solve': '2段階解法',
+    '1. Solve Centers': '1. センター揃え',
+    '2. Pair Edges': '2. エッジペアリング',
+    '2. Pair Tredges': '2. 3連エッジ揃え',
+    '3. Fix 4×4 Parity': '3. 4×4 パリティ補正',
+    '3. Solve as 3×3': '3. 3×3 として完成',
+    '4. Solve as 3×3': '4. 3×3 として完成'
+  },
+  describeMove: (move) => {
+    const parsed = parseStandardMove(move);
+    if (!parsed) return `手順 ${move} を実行`;
+    const target = JA_MOVE_TARGET[parsed.key];
+    if (parsed.dir === 'double') return `${target}を 180° 回す`;
+    if (parsed.dir === 'ccw') return `${target}を反時計回りに 90° 回す`;
+    return `${target}を時計回りに 90° 回す`;
+  },
+
+  backBtn: '戻る',
+  guideTitle: '回転記号と撮影ガイド',
+  sec1Title: '1. 回転記号の読み方',
+  sec1Intro: '回転させる面を正面から見たときの動きです。各文字は90°回転を表します:',
+  modNoSymbolTitle: '記号なし:',
+  modNoSymbolDesc: '時計回りに 90° 回転。',
+  modPrimeTitle: "プライム ('):",
+  modPrimeDesc: '反時計回りに 90° 回転。',
+  modDoubleTitle: '数字 2:',
+  modDoubleDesc: '180° 回転（どちら向きでも同じ）。',
+  sec2Title: '2. 6つの面 (2×2 〜 5×5)',
+  basicFaces: {
+    R: { title: '右面 (Right)', desc: '右層を時計回り（奥向き）に回します。' },
+    L: { title: '左面 (Left)', desc: '左層を時計回り（手前向き）に回します。' },
+    U: { title: '上面 (Up)', desc: '上層を時計回り（手前で右から左）に回します。' },
+    D: { title: '下面 (Down)', desc: '下層を時計回り（手前で左から右）に回します。' },
+    F: { title: '前面 (Front)', desc: '前面を正面から見て時計回りに回します。' },
+    B: { title: '背面 (Back)', desc: '背面を後ろから見て時計回りに回します。' }
+  },
+  sec3Title: '3. 4×4・5×5の2層回し ("w")',
+  sec3Desc:
+    '大きいキューブでは小文字の w が付くワイド回転（例: Rw, Uw\', Dw2）を使い、外側の2層をまとめて回します:',
+  svgRLabel: 'R（外側1層）',
+  svgRwLabel: 'Rw（外側2層）',
+  sec4Title: '4. 正確なOCR撮影のコツ',
+  ocrTips: [
+    'カメラのグリッド枠にキューブの面をまっすぐ合わせてください。',
+    '光沢のあるステッカーの強い反射を避け、必要なら少し傾けて撮影してください。',
+    '持ち方を崩さずに 6面順 (F → R → B → L → U → D) で撮影してください。',
+    '撮影後、色が違う箇所があれば確認画面でタップして修正してから解法を計算してください。'
+  ]
+};
+
+const RU_MOVE_TARGET: Record<MoveBaseKey, string> = {
+  U: 'верхний слой',
+  D: 'нижний слой',
+  R: 'правый слой',
+  L: 'левый слой',
+  F: 'передний слой',
+  B: 'задний слой',
+  Uw: 'верхние 2 слоя',
+  Dw: 'нижние 2 слоя',
+  Rw: 'правые 2 слоя',
+  Lw: 'левые 2 слоя',
+  Fw: 'передние 2 слоя',
+  Bw: 'задние 2 слоя'
+};
+
+const ru: TranslationBundle = {
+  appTitle: 'Rubik Solver',
+  homeBtn: 'Главная',
+  notationBtn: 'Нотация',
+  languageLabel: 'Язык',
+  desktopBadge: 'Мобильный интерфейс · Для OCR-сканирования нужна камера телефона',
+
+  homeEyebrow: 'Сканер кубика Рубика с камеры',
+  homeTitle: 'Сканируйте 6 граней. Соберите по шагам.',
+  homeDesc:
+    'Наведите камеру телефона на каждую грань, объедините все 6 сторон и получите понятный пошаговый алгоритм сборки.',
+  selectSize: 'Выберите размер кубика',
+  sizeTags: { 2: 'Карманный', 3: 'Классика', 4: 'Реванш', 5: 'Профессор' },
+  scanSixSides: (s) => `Сканировать 6 граней (${s}×${s})`,
+  manualPaint: 'Вручную',
+  demoScramble: 'Демо-скрамбл',
+  howItWorks: 'Как это работает',
+  howSteps: [
+    'Снимите все 6 граней (F → R → B → L → U → D) по сетке OCR.',
+    'Проверьте развёртку и нажмите на любую наклейку, если освещение исказило цвет.',
+    'Повторяйте 3D-анимацию ходов шаг за шагом, чтобы собрать кубик.'
+  ],
+
+  cameraUnavailable:
+    'API камеры недоступен в этом браузере. Загрузите фото или задайте цвета вручную ниже.',
+  cameraDenied:
+    'Доступ к камере запрещён или камера не найдена. Вы можете загрузить фото каждой грани или раскрасить вручную.',
+  uploadPhotoFor: (faceTitle) => `Загрузить фото для ${faceTitle}`,
+  invalidImageType: 'Загрузите изображение JPEG, PNG или WebP.',
+  imageTooLarge: 'Файл слишком большой (макс. 10 МБ).',
+  imageDecodeError: 'Не удалось декодировать загруженное изображение.',
+  waitingFrame: 'Ожидание кадра с камеры...',
+  capturedFaceMsg: (faceTitle) => `Снято: ${faceTitle}`,
+  sideProgress: (current) => `Грань ${current}/6`,
+  photoBtn: 'Фото',
+  manualNetBtn: 'Развёртка',
+  lightBtn: 'Свет',
+  manualBtn: 'Вручную',
+  captureAria: (faceTitle) => `Снять ${faceTitle}`,
+  faceLabels: {
+    F: {
+      title: 'Перед (F)',
+      guide: 'Держите кубик прямо и направьте переднюю грань точно в камеру.'
+    },
+    R: {
+      title: 'Право (R)',
+      guide: 'Поверните кубик на 90° влево, чтобы правая грань смотрела в камеру.'
+    },
+    B: {
+      title: 'Зад (B)',
+      guide: 'Поверните кубик ещё на 90° влево, чтобы задняя грань смотрела в камеру.'
+    },
+    L: {
+      title: 'Лево (L)',
+      guide: 'Поверните кубик ещё на 90° влево, чтобы левая грань смотрела в камеру.'
+    },
+    U: {
+      title: 'Верх (U)',
+      guide: 'Вернитесь к передней грани, затем наклоните верхнюю грань к камере.'
+    },
+    D: {
+      title: 'Низ (D)',
+      guide: 'Вернитесь к передней грани, затем наклоните нижнюю грань к камере.'
+    }
+  },
+
+  colors: {
+    W: 'Белый',
+    R: 'Красный',
+    G: 'Зелёный',
+    Y: 'Жёлтый',
+    O: 'Оранжевый',
+    B: 'Синий'
+  },
+
+  mergedStateTitle: (s) => `Объединённый кубик (${s}×${s})`,
+  reviewHint: 'Выберите цвет ниже и нажмите на любую наклейку для исправления.',
+  rescanFace: (f) => `Переснять ${f}`,
+  autoBalanceOcr: 'Автобаланс OCR',
+  paintBrushColor: 'Цвет кисти',
+  allStickersBalanced: (n) => `Все ${n} наклеек сбалансированы. Можно искать решение.`,
+  computeSolve: 'Найти решение',
+  unableToSolve: 'Невозможно решить данное состояние кубика.',
+  missingFaceError: (f, exp) => `На грани ${f} не ${exp} наклеек.`,
+  colorCountMismatch: (c, act, exp) => `Цвет «${c}»: ${act} накл. (ожидалось ${exp}).`,
+  duplicateCenterError: (c) => `Центральный цвет «${c}» встречается на нескольких гранях.`,
+
+  dragCubeHint: 'Потяните кубик для обзора со всех сторон',
+  resetAngle: 'Сброс угла',
+  cube3DAria: '3D-просмотр кубика Рубика',
+  holdCube: 'Держать кубик:',
+  frontLabel: 'Перед',
+  topLabel: 'Верх',
+  alreadySolved: 'Уже собран',
+  zeroMoves: '0 ходов',
+  completeBadge: 'Готово',
+  cubeSolvedTitle: 'Кубик собран!',
+  allMovesExecuted: (n) => `Выполнено ходов: ${n}.`,
+  replayBtn: 'Сначала',
+  stepProgress: (step, total, phase) => `Шаг ${step}/${total} · ${phase}`,
+  hintBtn: 'Справка',
+  fullAlgorithm: (n) => `Весь алгоритм (${n} ходов)`,
+  speedFast: 'Быстро',
+  speedNormal: 'Обычно',
+  speedSlow: 'Медленно',
+  copyBtn: 'Копия',
+  copiedBtn: 'Скопировано',
+  prevBtn: 'Назад',
+  playBtn: 'Старт',
+  pauseBtn: 'Пауза',
+  restartBtn: 'Заново',
+  nextBtn: 'Далее',
+  editRescanBtn: 'Править / Переснять',
+
+  phases: {
+    'Optimal Solve': 'Оптимальное решение',
+    'Two-Phase Solve': 'Двухфазное решение',
+    '1. Solve Centers': '1. Сборка центров',
+    '2. Pair Edges': '2. Сборка рёбер',
+    '2. Pair Tredges': '2. Сборка тройных рёбер',
+    '3. Fix 4×4 Parity': '3. Исправление паритета 4×4',
+    '3. Solve as 3×3': '3. Сборка как 3×3',
+    '4. Solve as 3×3': '4. Сборка как 3×3'
+  },
+  describeMove: (move) => {
+    const parsed = parseStandardMove(move);
+    if (!parsed) return `Выполните ход ${move}`;
+    const target = RU_MOVE_TARGET[parsed.key];
+    if (parsed.dir === 'double') return `Поверните ${target} на 180°`;
+    if (parsed.dir === 'ccw') return `Поверните ${target} против часовой на 90°`;
+    return `Поверните ${target} по часовой на 90°`;
+  },
+
+  backBtn: 'Назад',
+  guideTitle: 'Нотация и советы по камере',
+  sec1Title: '1. Чтение символов поворота',
+  sec1Intro: 'Представьте, что смотрите прямо на поворачиваемую грань. Буква означает поворот на 90°:',
+  modNoSymbolTitle: 'Без знака:',
+  modNoSymbolDesc: 'Поворот на 90° по часовой стрелке.',
+  modPrimeTitle: "Апостроф ('):",
+  modPrimeDesc: 'Поворот на 90° против часовой стрелки.',
+  modDoubleTitle: 'Цифра 2:',
+  modDoubleDesc: 'Поворот на 180° (в любую сторону).',
+  sec2Title: '2. 6 граней (от 2×2 до 5×5)',
+  basicFaces: {
+    R: { title: 'Правая (R)', desc: 'Поверните правый слой по часовой стрелке (от себя).' },
+    L: { title: 'Левая (L)', desc: 'Поверните левый слой по часовой стрелке (на себя).' },
+    U: { title: 'Верхняя (U)', desc: 'Поверните верхний слой по часовой (справа налево спереди).' },
+    D: { title: 'Нижняя (D)', desc: 'Поверните нижний слой по часовой (слева направо спереди).' },
+    F: { title: 'Передняя (F)', desc: 'Поверните переднюю грань по часовой (как циферблат).' },
+    B: { title: 'Задняя (B)', desc: 'Поверните заднюю грань по часовой (глядя сзади).' }
+  },
+  sec3Title: '3. Широкие ходы для 4×4 и 5×5 ("w")',
+  sec3Desc:
+    'Большие кубы используют широкие повороты со строчной w (напр. Rw, Uw\', Dw2). Поворачивайте 2 внешних слоя вместе:',
+  svgRLabel: 'R (1 внешний слой)',
+  svgRwLabel: 'Rw (2 внешних слоя)',
+  sec4Title: '4. Советы для точного OCR-скана',
+  ocrTips: [
+    'Совмещайте грань кубика ровно внутри рамки сетки камеры.',
+    'Избегайте ярких бликов на глянцевых наклейках — слегка наклоните куб при необходимости.',
+    'Следуйте порядку 6 граней (F → R → B → L → U → D), не меняя произвольно хват.',
+    'После сканирования проверьте цвета на экране обзора и исправьте ошибки нажатием.'
+  ]
+};
+
+const AR_MOVE_TARGET: Record<MoveBaseKey, string> = {
+  U: 'الطبقة العلوية',
+  D: 'الطبقة السفلية',
+  R: 'الطبقة اليمنى',
+  L: 'الطبقة اليسرى',
+  F: 'الطبقة الأمامية',
+  B: 'الطبقة الخلفية',
+  Uw: 'الطبقتين العلويتين',
+  Dw: 'الطبقتين السفليتين',
+  Rw: 'الطبقتين اليمنيين',
+  Lw: 'الطبقتين اليسريين',
+  Fw: 'الطبقتين الأماميتين',
+  Bw: 'الطبقتين الخلفيتين'
+};
+
+const ar: TranslationBundle = {
+  appTitle: 'حلال روبيك',
+  homeBtn: 'الرئيسية',
+  notationBtn: 'الرموز',
+  languageLabel: 'اللغة',
+  desktopBadge: 'واجهة مخصصة للهاتف · يتطلب كاميرا الهاتف للمسح المباشر',
+
+  homeEyebrow: 'حلال مكعب روبيك بكاميرا الهاتف',
+  homeTitle: 'امسح 6 أوجه. وحل خطوة بخطوة.',
+  homeDesc:
+    'وجّه كاميرا هاتفك نحو كل وجه لالتقاط الألوان، ادمج الأوجه الستة، واحصل على خوارزمية واضحة للحل بنفسك.',
+  selectSize: 'اختر حجم المكعب',
+  sizeTags: { 2: 'جيبي', 3: 'كلاسيكي', 4: 'ريفنج', 5: 'بروفيسور' },
+  scanSixSides: (s) => `مسح 6 أوجه (${s}×${s})`,
+  manualPaint: 'تلوين يدوي',
+  demoScramble: 'خلط تجريبي',
+  howItWorks: 'طريقة العمل',
+  howSteps: [
+    'التقط جميع الأوجه الستة (F → R → B → L → U → D) باستخدام شبكة الكاميرا.',
+    'راجع المكعب المدمج واضغط على أي مربع لتعديله إذا أثرت الإضاءة على اللون.',
+    'اتبع حركات العرض ثلاثي الأبعاد خطوة بخطوة لحل المكعب بنفسك.'
+  ],
+
+  cameraUnavailable:
+    'واجهة الكاميرا غير متاحة في هذا المتصفح. استخدم رفع صورة أو التلوين اليدوي بالأسفل.',
+  cameraDenied:
+    'تم رفض إذن الكاميرا أو لم يتم العثور على كاميرا. يمكنك رفع صورة لكل وجه أو التلوين يدوياً.',
+  uploadPhotoFor: (faceTitle) => `رفع صورة للوجه ${faceTitle}`,
+  invalidImageType: 'يرجى رفع صورة بصيغة JPEG أو PNG أو WebP.',
+  imageTooLarge: 'حجم الصورة كبير جداً (الحد الأقصى 10 ميجابايت).',
+  imageDecodeError: 'تعذر قراءة الصورة المرفوعة.',
+  waitingFrame: 'جارٍ انتظار إطار الكاميرا...',
+  capturedFaceMsg: (faceTitle) => `تم التقاط ${faceTitle}`,
+  sideProgress: (current) => `الوجه ${current}/6`,
+  photoBtn: 'صورة',
+  manualNetBtn: 'شبكة يدوية',
+  lightBtn: 'فلاش',
+  manualBtn: 'يدوي',
+  captureAria: (faceTitle) => `التقاط ${faceTitle}`,
+  faceLabels: {
+    F: {
+      title: 'الأمامي (F)',
+      guide: 'أمسك المكعب بشكل مستقيم ووجّه الوجه الأمامي مباشرة نحو الكاميرا.'
+    },
+    R: {
+      title: 'الأيمن (R)',
+      guide: 'أدر المكعب 90° لليسار ليواجه الوجه الأيمن الكاميرا.'
+    },
+    B: {
+      title: 'الخلفي (B)',
+      guide: 'أدر المكعب 90° لليسار مرة أخرى ليواجه الوجه الخلفي الكاميرا.'
+    },
+    L: {
+      title: 'الأيسر (L)',
+      guide: 'أدر المكعب 90° لليسار مرة أخرى ليواجه الوجه الأيسر الكاميرا.'
+    },
+    U: {
+      title: 'العلوي (U)',
+      guide: 'عد إلى الوجه الأمامي، ثم أمِل الوجه العلوي للأسفل نحو الكاميرا.'
+    },
+    D: {
+      title: 'السفلي (D)',
+      guide: 'عد إلى الوجه الأمامي، ثم أمِل الوجه السفلي للأعلى نحو الكاميرا.'
+    }
+  },
+
+  colors: {
+    W: 'أبيض',
+    R: 'أحمر',
+    G: 'أخضر',
+    Y: 'أصفر',
+    O: 'برتقالي',
+    B: 'أزرق'
+  },
+
+  mergedStateTitle: (s) => `حالة الأوجه الستة (${s}×${s})`,
+  reviewHint: 'اختر لوناً بالأسفل ثم اضغط على أي مربع لتصحيحه.',
+  rescanFace: (f) => `إعادة مسح ${f}`,
+  autoBalanceOcr: 'موازنة الألوان تلقائياً',
+  paintBrushColor: 'لون الفرشاة',
+  allStickersBalanced: (n) => `جميع المربعات (${n}) متوازنة. جاهز لحساب الحل.`,
+  computeSolve: 'احسب خوارزمية الحل',
+  unableToSolve: 'تعذر حل حالة المكعب الحالية.',
+  missingFaceError: (f, exp) => `الوجه ${f} لا يحتوي على ${exp} مربعاً.`,
+  colorCountMismatch: (c, act, exp) => `اللون ${c} له ${act} مربعاً (المتوقع ${exp}).`,
+  duplicateCenterError: (c) => `لون المركز ${c} مكرر على أكثر من وجه.`,
+
+  dragCubeHint: 'اسحب المكعب لمعاينة جميع الجوانب',
+  resetAngle: 'إعادة الزاوية',
+  cube3DAria: 'معاينة مكعب روبيك ثلاثي الأبعاد',
+  holdCube: 'أمسك المكعب:',
+  frontLabel: 'الأمام',
+  topLabel: 'الأعلى',
+  alreadySolved: 'محلول بالفعل',
+  zeroMoves: '0 حركة',
+  completeBadge: 'مكتمل',
+  cubeSolvedTitle: 'تم حل المكعب!',
+  allMovesExecuted: (n) => `تم تنفيذ جميع الحركات (${n}).`,
+  replayBtn: 'إعادة',
+  stepProgress: (step, total, phase) => `خطوة ${step}/${total} · ${phase}`,
+  hintBtn: 'تلميح',
+  fullAlgorithm: (n) => `الخوارزمية الكاملة (${n} حركة)`,
+  speedFast: 'سريع',
+  speedNormal: 'عادي',
+  speedSlow: 'بطيء',
+  copyBtn: 'نسخ',
+  copiedBtn: 'تم النسخ',
+  prevBtn: 'السابق',
+  playBtn: 'تشغيل',
+  pauseBtn: 'إيقاف',
+  restartBtn: 'إعادة البدء',
+  nextBtn: 'التالي',
+  editRescanBtn: 'تعديل / إعادة المسح',
+
+  phases: {
+    'Optimal Solve': 'الحل الأمثل',
+    'Two-Phase Solve': 'حل المرحلتين',
+    '1. Solve Centers': '1. حل المراكز',
+    '2. Pair Edges': '2. تجميع الحواف',
+    '2. Pair Tredges': '2. تجميع الحواف الثلاثية',
+    '3. Fix 4×4 Parity': '3. إصلاح التكافؤ 4×4',
+    '3. Solve as 3×3': '3. الحل كمكعب 3×3',
+    '4. Solve as 3×3': '4. الحل كمكعب 3×3'
+  },
+  describeMove: (move) => {
+    const parsed = parseStandardMove(move);
+    if (!parsed) return `نفّذ الحركة ${move}`;
+    const target = AR_MOVE_TARGET[parsed.key];
+    if (parsed.dir === 'double') return `أدر ${target} بمقدار 180°`;
+    if (parsed.dir === 'ccw') return `أدر ${target} عكس عقارب الساعة 90°`;
+    return `أدر ${target} مع عقارب الساعة 90°`;
+  },
+
+  backBtn: 'رجوع',
+  guideTitle: 'دليل الرموز والكاميرا',
+  sec1Title: '1. قراءة رموز الدوران',
+  sec1Intro: 'تخيل أنك تنظر مباشرة إلى الوجه المراد تدويره. كل حرف يعني دورة 90°:',
+  modNoSymbolTitle: 'بدون رمز:',
+  modNoSymbolDesc: 'دوران 90° مع عقارب الساعة.',
+  modPrimeTitle: "فاصلة عليا ('):",
+  modPrimeDesc: 'دوران 90° عكس عقارب الساعة.',
+  modDoubleTitle: 'الرقم 2:',
+  modDoubleDesc: 'دوران 180° (نصف دورة في أي اتجاه).',
+  sec2Title: '2. الأوجه الستة (2×2 إلى 5×5)',
+  basicFaces: {
+    R: { title: 'الأيمن (R)', desc: 'أدر الطبقة اليمنى مع عقارب الساعة (بعيداً عنك).' },
+    L: { title: 'الأيسر (L)', desc: 'أدر الطبقة اليسرى مع عقارب الساعة (باتجاهك).' },
+    U: { title: 'العلوي (U)', desc: 'أدر الطبقة العلوية مع عقارب الساعة (من اليمين لليسار في الأمام).' },
+    D: { title: 'السفلي (D)', desc: 'أدر الطبقة السفلية مع عقارب الساعة (من اليسار لليمين في الأمام).' },
+    F: { title: 'الأمامي (F)', desc: 'أدر الوجه الأمامي مع عقارب الساعة (كعقارب الساعة أمامك).' },
+    B: { title: 'الخلفي (B)', desc: 'أدر الوجه الخلفي مع عقارب الساعة (بالنظر من الخلف).' }
+  },
+  sec3Title: '3. الحركات الواسعة لمكعب 4×4 و 5×5 ("w")',
+  sec3Desc:
+    'المكعبات الكبيرة تستخدم حركات واسعة بحرف w صغير (مثل Rw, Uw\', Dw2). أدر الطبقتين الخارجيتين معاً ككتلة واحدة:',
+  svgRLabel: 'R (الطبقة الخارجية 1)',
+  svgRwLabel: 'Rw (الطبقتان الخارجيتان 2)',
+  sec4Title: '4. نصائح لالتقاط دقيق بالكاميرا',
+  ocrTips: [
+    'اضبط وجه المكعب بشكل مستقيم داخل مربع شبكة الكاميرا.',
+    'تجنب الانعكاسات القوية والوهج على المربعات اللامعة — أمِل المكعب قليلاً عند الحاجة.',
+    'اتبع ترتيب الأوجه الستة (F → R → B → L → U → D) دون تدوير المكعب عشوائياً.',
+    'بعد المسح، اضغط على أي مربع غير متطابق في شاشة المراجعة لتصحيحه قبل الحل.'
+  ]
+};
+
+export const TRANSLATIONS: Record<LanguageCode, TranslationBundle> = {
+  en,
+  id,
+  ja,
+  ru,
+  ar
+};
+
+const STORAGE_KEY = 'rubik-solver-lang';
+
+interface I18nContextValue {
+  lang: LanguageCode;
+  setLang: (next: LanguageCode) => void;
+  t: TranslationBundle;
+  dir: 'ltr' | 'rtl';
+}
+
+const I18nContext = createContext<I18nContextValue>({
+  lang: 'en',
+  setLang: () => {},
+  t: en,
+  dir: 'ltr'
+});
+
+function readInitialLanguage(): LanguageCode {
+  if (typeof window === 'undefined') return 'en';
+  try {
+    const saved = window.localStorage.getItem(STORAGE_KEY) as LanguageCode | null;
+    if (saved && saved in TRANSLATIONS) return saved;
+  } catch {
+    // Ignore storage access errors
+  }
+  return 'en';
+}
+
+export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [lang, setLangState] = useState<LanguageCode>(readInitialLanguage);
+
+  const setLang = (next: LanguageCode) => {
+    if (!(next in TRANSLATIONS)) return;
+    setLangState(next);
+    try {
+      window.localStorage.setItem(STORAGE_KEY, next);
+    } catch {
+      // Ignore storage access errors
+    }
+  };
+
+  const option = SUPPORTED_LANGUAGES.find((item) => item.code === lang) ?? SUPPORTED_LANGUAGES[0];
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = lang;
+      document.documentElement.dir = option.dir;
+    }
+  }, [lang, option.dir]);
+
+  return (
+    <I18nContext.Provider
+      value={{
+        lang,
+        setLang,
+        t: TRANSLATIONS[lang],
+        dir: option.dir
+      }}
+    >
+      {children}
+    </I18nContext.Provider>
+  );
+};
+
+export function useI18n(): I18nContextValue {
+  return useContext(I18nContext);
+}

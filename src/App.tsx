@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { BookOpen, Camera, Grid, Shuffle } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { BookOpen, Camera, Check, ChevronDown, Globe, Grid, Home, Shuffle } from 'lucide-react';
 import { applyMoves, createSolvedCube, generateScramble } from './cube/engine';
 import { solveCube } from './cube/solver';
 import {
@@ -11,6 +11,7 @@ import {
   SolveResult
 } from './cube/types';
 import { mergeAndAnalyzeSixFaces } from './ocr/colorAnalyzer';
+import { SUPPORTED_LANGUAGES, useI18n } from './i18n/translations';
 import { CameraScanner } from './components/CameraScanner';
 import { CubeReview } from './components/CubeReview';
 import { NotationGuide } from './components/NotationGuide';
@@ -18,17 +19,20 @@ import { SolutionPlayer } from './components/SolutionPlayer';
 
 type Screen = 'home' | 'scan' | 'review' | 'solve' | 'guide';
 
-const CUBE_SIZES: { size: CubeSize; label: string; tag: string }[] = [
-  { size: 2, label: '2×2', tag: 'Pocket' },
-  { size: 3, label: '3×3', tag: 'Classic' },
-  { size: 4, label: '4×4', tag: 'Revenge' },
-  { size: 5, label: '5×5', tag: 'Professor' }
+const CUBE_SIZES: { size: CubeSize; label: string }[] = [
+  { size: 2, label: '2×2' },
+  { size: 3, label: '3×3' },
+  { size: 4, label: '4×4' },
+  { size: 5, label: '5×5' }
 ];
 
 export const App: React.FC = () => {
+  const { lang, setLang, t, dir } = useI18n();
+
   const [size, setSize] = useState<CubeSize>(3);
   const [screen, setScreen] = useState<Screen>('home');
   const [prevScreen, setPrevScreen] = useState<Screen>('home');
+  const [langOpen, setLangOpen] = useState(false);
 
   const [faces, setFaces] = useState<CubeFaces>(() => createSolvedCube(3));
   const [capturedFaces, setCapturedFaces] = useState<Record<FaceId, CapturedFace> | null>(null);
@@ -37,6 +41,29 @@ export const App: React.FC = () => {
   const [confidence, setConfidence] = useState<Record<FaceId, number[]> | null>(null);
   const [solveError, setSolveError] = useState<string | null>(null);
   const [solution, setSolution] = useState<SolveResult | null>(null);
+
+  const langMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!langOpen) return;
+    const handleOutside = (e: PointerEvent) => {
+      if (langMenuRef.current && !langMenuRef.current.contains(e.target as Node)) {
+        setLangOpen(false);
+      }
+    };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLangOpen(false);
+    };
+    document.addEventListener('pointerdown', handleOutside);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('pointerdown', handleOutside);
+      document.removeEventListener('keydown', handleKey);
+    };
+  }, [langOpen]);
+
+  const activeLangMeta =
+    SUPPORTED_LANGUAGES.find((item) => item.code === lang) ?? SUPPORTED_LANGUAGES[0];
 
   const selectSize = (nextSize: CubeSize) => {
     setSize(nextSize);
@@ -120,14 +147,12 @@ export const App: React.FC = () => {
       setSolution(res);
       setScreen('solve');
     } catch (err) {
-      setSolveError(
-        err instanceof Error ? err.message : 'Unable to solve this cube state.'
-      );
+      setSolveError(err instanceof Error ? err.message : t.unableToSolve);
     }
   };
 
   return (
-    <div className="app-viewport">
+    <div className="app-viewport" dir={dir}>
       <div className="phone-shell">
         {/* Top Minimalist Header */}
         <header className="topbar">
@@ -147,26 +172,72 @@ export const App: React.FC = () => {
               <span style={{ background: '#16A34A' }} />
               <span style={{ background: '#2563EB' }} />
             </div>
-            <span className="brand-title">Rubik Solver</span>
+            <span className="brand-title">{t.appTitle}</span>
           </div>
 
           <div className="topbar-actions">
             {screen !== 'home' && (
               <button
                 type="button"
-                className="icon-pill-btn"
+                className="icon-pill-btn compact-pill"
                 onClick={() => setScreen('home')}
+                aria-label={t.homeBtn}
+                title={t.homeBtn}
               >
-                Home
+                <Home size={14} />
+                <span className="pill-label-hide-xs">{t.homeBtn}</span>
               </button>
             )}
+
+            <div className="lang-switcher" ref={langMenuRef}>
+              <button
+                type="button"
+                className={`icon-pill-btn compact-pill ${langOpen ? 'active' : ''}`}
+                aria-haspopup="menu"
+                aria-expanded={langOpen}
+                aria-label={t.languageLabel}
+                onClick={() => setLangOpen((o) => !o)}
+              >
+                <Globe size={14} />
+                <span>{activeLangMeta.short}</span>
+                <ChevronDown size={12} />
+              </button>
+
+              {langOpen && (
+                <div className="lang-menu" role="menu" aria-label={t.languageLabel}>
+                  {SUPPORTED_LANGUAGES.map((opt) => {
+                    const selected = opt.code === lang;
+                    return (
+                      <button
+                        key={opt.code}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={selected}
+                        className={`lang-option ${selected ? 'selected' : ''}`}
+                        onClick={() => {
+                          setLang(opt.code);
+                          setLangOpen(false);
+                        }}
+                      >
+                        <span className="lang-option-code">{opt.short}</span>
+                        <span className="lang-option-name">{opt.label}</span>
+                        {selected && <Check size={14} strokeWidth={2.6} />}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
             <button
               type="button"
-              className={`icon-pill-btn ${screen === 'guide' ? 'active' : ''}`}
+              className={`icon-pill-btn compact-pill ${screen === 'guide' ? 'active' : ''}`}
               onClick={openGuide}
+              aria-label={t.notationBtn}
+              title={t.notationBtn}
             >
               <BookOpen size={14} />
-              Notation
+              <span className="pill-label-hide-xs">{t.notationBtn}</span>
             </button>
           </div>
         </header>
@@ -175,16 +246,13 @@ export const App: React.FC = () => {
         {screen === 'home' && (
           <main className="screen-body screen-enter">
             <div className="card card-stagger-1">
-              <p className="section-label">Mobile Camera Cube Solver</p>
-              <h1 className="hero-title">Scan 6 sides. Solve step by step.</h1>
-              <p className="muted-text">
-                Point your phone camera at each face to capture colors, merge all 6
-                sides, and get a clean algorithm to solve it yourself.
-              </p>
+              <p className="section-label">{t.homeEyebrow}</p>
+              <h1 className="hero-title">{t.homeTitle}</h1>
+              <p className="muted-text">{t.homeDesc}</p>
             </div>
 
             <div className="card card-stagger-2">
-              <p className="section-label">Select Cube Size</p>
+              <p className="section-label">{t.selectSize}</p>
               <div className="size-grid">
                 {CUBE_SIZES.map((item) => (
                   <button
@@ -194,7 +262,7 @@ export const App: React.FC = () => {
                     onClick={() => selectSize(item.size)}
                   >
                     <strong>{item.label}</strong>
-                    <span>{item.tag}</span>
+                    <span>{t.sizeTags[item.size]}</span>
                   </button>
                 ))}
               </div>
@@ -209,34 +277,34 @@ export const App: React.FC = () => {
               }}
             >
               <Camera size={18} />
-              Scan 6 Sides ({size}×{size})
+              {t.scanSixSides(size)}
             </button>
 
             <div className="btn-row card-stagger-3">
               <button type="button" className="btn-secondary" onClick={handleManualPaint}>
                 <Grid size={16} />
-                Manual Paint
+                {t.manualPaint}
               </button>
               <button type="button" className="btn-secondary" onClick={handleDemoScramble}>
                 <Shuffle size={16} />
-                Demo Scramble
+                {t.demoScramble}
               </button>
             </div>
 
             <div className="card card-stagger-4" style={{ padding: 14 }}>
-              <p className="section-label">How It Works</p>
+              <p className="section-label">{t.howItWorks}</p>
               <ol
                 style={{
                   margin: 0,
-                  paddingLeft: 18,
+                  paddingInlineStart: 18,
                   fontSize: 13,
                   lineHeight: 1.6,
                   color: '#475569'
                 }}
               >
-                <li>Capture all 6 sides (F → R → B → L → U → D) using the OCR grid.</li>
-                <li>Review the merged cube and tap any sticker if lighting caused a misread.</li>
-                <li>Follow the visual 3D step-by-step moves to solve on your own.</li>
+                <li>{t.howSteps[0]}</li>
+                <li>{t.howSteps[1]}</li>
+                <li>{t.howSteps[2]}</li>
               </ol>
             </div>
           </main>
@@ -281,9 +349,7 @@ export const App: React.FC = () => {
         {screen === 'guide' && <NotationGuide onBack={() => setScreen(prevScreen)} />}
       </div>
 
-      <span className="desktop-badge">
-        Mobile-first viewport · Requires phone camera for live OCR scanning
-      </span>
+      <span className="desktop-badge">{t.desktopBadge}</span>
     </div>
   );
 };

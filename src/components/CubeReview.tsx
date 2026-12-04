@@ -9,6 +9,7 @@ import {
   FaceId
 } from '../cube/types';
 import { validateCubeCounts } from '../cube/validator';
+import { useI18n } from '../i18n/translations';
 import { Cube3DPreview } from './Cube3DPreview';
 
 interface CubeReviewProps {
@@ -45,6 +46,7 @@ export const CubeReview: React.FC<CubeReviewProps> = ({
   onRebalance,
   onSolve
 }) => {
+  const { t } = useI18n();
   const [selectedBrush, setSelectedBrush] = useState<CubeColor>('W');
   const [activeFace, setActiveFace] = useState<FaceId>('F');
 
@@ -58,6 +60,24 @@ export const CubeReview: React.FC<CubeReviewProps> = ({
   }, [faces]);
 
   const issues = useMemo(() => validateCubeCounts(faces, size), [faces, size]);
+
+  const formatIssue = (issue: (typeof issues)[number]) => {
+    if (issue.code === 'MISSING_FACE' && issue.meta?.face && issue.meta.expected !== undefined) {
+      return t.missingFaceError(issue.meta.face, issue.meta.expected);
+    }
+    if (
+      issue.code === 'COLOR_COUNT_MISMATCH' &&
+      issue.meta?.color &&
+      issue.meta.actual !== undefined &&
+      issue.meta.expected !== undefined
+    ) {
+      return t.colorCountMismatch(t.colors[issue.meta.color], issue.meta.actual, issue.meta.expected);
+    }
+    if (issue.code === 'DUPLICATE_CENTER' && issue.meta?.color) {
+      return t.duplicateCenterError(t.colors[issue.meta.color]);
+    }
+    return issue.message;
+  };
 
   const handleStickerTap = (face: FaceId, idx: number) => {
     setActiveFace(face);
@@ -74,10 +94,10 @@ export const CubeReview: React.FC<CubeReviewProps> = ({
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
             <p className="section-label" style={{ marginBottom: 2 }}>
-              Merged 6-Side State ({size}×{size})
+              {t.mergedStateTitle(size)}
             </p>
             <span className="muted-text" style={{ fontSize: 12 }}>
-              Pick a color below, then tap any sticker to correct it.
+              {t.reviewHint}
             </span>
           </div>
           <Cube3DPreview faces={faces} size={size} compact />
@@ -86,7 +106,7 @@ export const CubeReview: React.FC<CubeReviewProps> = ({
 
       {/* Unfolded 6-face Net */}
       <div className="card card-stagger-2" style={{ padding: 14 }}>
-        <div className="net-grid">
+        <div className="net-grid" dir="ltr">
           {NET_SLOTS.map(({ face, col, row }) => (
             <div
               key={face}
@@ -107,7 +127,7 @@ export const CubeReview: React.FC<CubeReviewProps> = ({
                       className={`sticker-btn ${lowConf ? 'low-conf' : ''}`}
                       style={{ backgroundColor: COLOR_META[color].hex }}
                       onClick={() => handleStickerTap(face, idx)}
-                      aria-label={`${face} sticker ${idx + 1}: ${COLOR_META[color].name}`}
+                      aria-label={`${face} ${idx + 1}: ${t.colors[color]}`}
                     />
                   );
                 })}
@@ -132,7 +152,7 @@ export const CubeReview: React.FC<CubeReviewProps> = ({
             onClick={() => onRescanFace(activeFace)}
           >
             <Camera size={14} />
-            Re-scan {activeFace}
+            {t.rescanFace(activeFace)}
           </button>
 
           {hasRawSamples && (
@@ -143,7 +163,7 @@ export const CubeReview: React.FC<CubeReviewProps> = ({
               onClick={onRebalance}
             >
               <Sparkles size={14} />
-              Auto-Balance OCR
+              {t.autoBalanceOcr}
             </button>
           )}
         </div>
@@ -151,8 +171,8 @@ export const CubeReview: React.FC<CubeReviewProps> = ({
 
       {/* Color Brush Palette */}
       <div className="card card-stagger-3" style={{ padding: 12 }}>
-        <p className="section-label">Paint Brush Color</p>
-        <div className="palette-bar">
+        <p className="section-label">{t.paintBrushColor}</p>
+        <div className="palette-bar" dir="ltr">
           {COLORS.map((c) => {
             const meta = COLOR_META[c];
             const isSelected = selectedBrush === c;
@@ -188,14 +208,14 @@ export const CubeReview: React.FC<CubeReviewProps> = ({
       {(issues.length > 0 || solveError) && (
         <div className="alert-box error" role="alert">
           <AlertCircle size={18} style={{ flexShrink: 0, marginTop: 1 }} />
-          <div>{solveError ?? issues[0].message}</div>
+          <div>{solveError ?? formatIssue(issues[0])}</div>
         </div>
       )}
 
       {issues.length === 0 && !solveError && (
         <div className="alert-box info">
           <CheckCircle2 size={18} style={{ flexShrink: 0, marginTop: 1 }} />
-          <div>All {6 * expected} stickers balanced. Ready to compute solution.</div>
+          <div>{t.allStickersBalanced(6 * expected)}</div>
         </div>
       )}
 
@@ -205,7 +225,7 @@ export const CubeReview: React.FC<CubeReviewProps> = ({
         disabled={issues.length > 0}
         onClick={onSolve}
       >
-        Compute Solve Algorithm
+        {t.computeSolve}
       </button>
     </div>
   );

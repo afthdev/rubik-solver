@@ -16,7 +16,8 @@ export function validateCubeCounts(faces: CubeFaces, size: CubeSize): Validation
     if (!arr || arr.length !== expected) {
       issues.push({
         code: 'MISSING_FACE',
-        message: `Face ${f} does not have ${expected} stickers.`
+        message: `Face ${f} does not have ${expected} stickers.`,
+        meta: { face: f, expected }
       });
       continue;
     }
@@ -33,7 +34,8 @@ export function validateCubeCounts(faces: CubeFaces, size: CubeSize): Validation
     if (counts[c] !== expected) {
       issues.push({
         code: 'COLOR_COUNT_MISMATCH',
-        message: `${COLOR_META[c].name} has ${counts[c]} stickers (expected ${expected}).`
+        message: `${COLOR_META[c].name} has ${counts[c]} stickers (expected ${expected}).`,
+        meta: { color: c, actual: counts[c], expected }
       });
     }
   }
@@ -46,7 +48,8 @@ export function validateCubeCounts(faces: CubeFaces, size: CubeSize): Validation
       if (seen.has(center)) {
         issues.push({
           code: 'DUPLICATE_CENTER',
-          message: `Center color ${COLOR_META[center].name} appears on multiple faces.`
+          message: `Center color ${COLOR_META[center].name} appears on multiple faces.`,
+          meta: { color: center }
         });
       }
       seen.add(center);

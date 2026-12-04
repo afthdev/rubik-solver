@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { applyMoves, invertMove } from '../cube/engine';
 import { COLOR_META, CubeFaces, SolveResult } from '../cube/types';
+import { useI18n } from '../i18n/translations';
 import { Cube3DPreview, CubeTurnTransition } from './Cube3DPreview';
 
 interface SolutionPlayerProps {
@@ -26,6 +27,7 @@ export const SolutionPlayer: React.FC<SolutionPlayerProps> = ({
   onBackToReview,
   onOpenNotation
 }) => {
+  const { t } = useI18n();
   const [stepIndex, setStepIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [speedMs, setSpeedMs] = useState(1400);
@@ -133,20 +135,24 @@ export const SolutionPlayer: React.FC<SolutionPlayerProps> = ({
 
   const frontMeta = COLOR_META[solution.orientationHint.frontColor];
   const upMeta = COLOR_META[solution.orientationHint.upColor];
+  const frontColorName = t.colors[solution.orientationHint.frontColor];
+  const upColorName = t.colors[solution.orientationHint.upColor];
+  const localizedPhase = currentStep ? (t.phases[currentStep.phase] ?? currentStep.phase) : '';
+  const localizedMoveDesc = currentStep ? t.describeMove(currentStep.move) : '';
 
   return (
     <div className="screen-body screen-enter">
       {/* Hold Orientation Banner */}
       <div className="orientation-banner card-stagger-1">
-        <span>Hold Cube:</span>
+        <span>{t.holdCube}</span>
         <div style={{ display: 'flex', gap: 6 }}>
           <span className="color-pill">
             <span className="count-dot" style={{ backgroundColor: frontMeta.hex }} />
-            Front: {frontMeta.name}
+            {t.frontLabel}: {frontColorName}
           </span>
           <span className="color-pill">
             <span className="count-dot" style={{ backgroundColor: upMeta.hex }} />
-            Top: {upMeta.name}
+            {t.topLabel}: {upColorName}
           </span>
         </div>
       </div>
@@ -168,8 +174,8 @@ export const SolutionPlayer: React.FC<SolutionPlayerProps> = ({
       {total === 0 ? (
         <div className="move-hero-card card-stagger-3">
           <div>
-            <span className="phase-badge">Already Solved</span>
-            <div className="move-token-big">0 moves</div>
+            <span className="phase-badge">{t.alreadySolved}</span>
+            <div className="move-token-big" dir="ltr">{t.zeroMoves}</div>
           </div>
         </div>
       ) : isFinished ? (
@@ -179,13 +185,13 @@ export const SolutionPlayer: React.FC<SolutionPlayerProps> = ({
         >
           <div>
             <span className="phase-badge" style={{ background: '#dcfce7', color: '#166534' }}>
-              Complete
+              {t.completeBadge}
             </span>
             <div className="move-token-big" style={{ fontSize: 22, color: '#14532d' }}>
-              Cube Solved!
+              {t.cubeSolvedTitle}
             </div>
             <p className="muted-text" style={{ fontSize: 13, marginTop: 4 }}>
-              All {total} moves executed.
+              {t.allMovesExecuted(total)}
             </p>
           </div>
           <button
@@ -199,30 +205,30 @@ export const SolutionPlayer: React.FC<SolutionPlayerProps> = ({
             }}
           >
             <RotateCcw size={15} />
-            Replay
+            {t.replayBtn}
           </button>
         </div>
       ) : (
         <div className="move-hero-card card-stagger-3">
           <div>
             <span className="phase-badge">
-              Step {stepIndex + 1}/{total} · {currentStep?.phase}
+              {t.stepProgress(stepIndex + 1, total, localizedPhase)}
             </span>
-            <div key={stepIndex} className="move-token-big move-token-pop">
+            <div key={stepIndex} className="move-token-big move-token-pop" dir="ltr">
               {currentStep?.move}
             </div>
             <p className="muted-text" style={{ fontSize: 13, marginTop: 6 }}>
-              {currentStep?.description}
+              {localizedMoveDesc}
             </p>
           </div>
           <button
             type="button"
             className="icon-pill-btn"
             onClick={onOpenNotation}
-            title="Notation Hint"
+            title={t.notationBtn}
           >
             <BookOpen size={14} />
-            Hint
+            {t.hintBtn}
           </button>
         </div>
       )}
@@ -239,7 +245,7 @@ export const SolutionPlayer: React.FC<SolutionPlayerProps> = ({
             }}
           >
             <span className="section-label" style={{ margin: 0 }}>
-              Full Algorithm ({total} moves)
+              {t.fullAlgorithm(total)}
             </span>
             <div style={{ display: 'flex', gap: 6 }}>
               <button
@@ -250,7 +256,7 @@ export const SolutionPlayer: React.FC<SolutionPlayerProps> = ({
                   setSpeedMs((s) => (s === 1400 ? 850 : s === 850 ? 2200 : 1400))
                 }
               >
-                {speedMs === 850 ? 'Fast' : speedMs === 2200 ? 'Slow' : 'Normal'}
+                {speedMs === 850 ? t.speedFast : speedMs === 2200 ? t.speedSlow : t.speedNormal}
               </button>
               <button
                 type="button"
@@ -259,12 +265,12 @@ export const SolutionPlayer: React.FC<SolutionPlayerProps> = ({
                 onClick={handleCopy}
               >
                 {copied ? <Check size={12} /> : <Copy size={12} />}
-                {copied ? 'Copied' : 'Copy'}
+                {copied ? t.copiedBtn : t.copyBtn}
               </button>
             </div>
           </div>
 
-          <div className="alg-strip" ref={stripRef}>
+          <div className="alg-strip" dir="ltr" ref={stripRef}>
             {solution.moves.map((mv, idx) => (
               <button
                 key={`${mv}-${idx}`}
@@ -291,7 +297,7 @@ export const SolutionPlayer: React.FC<SolutionPlayerProps> = ({
             onClick={handleStepBack}
           >
             <ChevronLeft size={18} />
-            Prev
+            {t.prevBtn}
           </button>
 
           <button
@@ -309,7 +315,7 @@ export const SolutionPlayer: React.FC<SolutionPlayerProps> = ({
             }}
           >
             {isPlaying ? <Pause size={17} /> : <Play size={17} />}
-            {isPlaying ? 'Pause' : isFinished ? 'Restart' : 'Play'}
+            {isPlaying ? t.pauseBtn : isFinished ? t.restartBtn : t.playBtn}
           </button>
 
           <button
@@ -318,14 +324,14 @@ export const SolutionPlayer: React.FC<SolutionPlayerProps> = ({
             disabled={isFinished}
             onClick={handleStepForward}
           >
-            Next
+            {t.nextBtn}
             <ChevronRight size={18} />
           </button>
         </div>
       )}
 
       <button type="button" className="btn-secondary" onClick={onBackToReview}>
-        Edit / Re-scan Cube
+        {t.editRescanBtn}
       </button>
     </div>
   );

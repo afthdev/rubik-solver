@@ -13,10 +13,10 @@ import {
   CapturedFace,
   CubeColor,
   CubeSize,
-  FACE_LABELS,
   FaceId,
   RgbColor
 } from '../cube/types';
+import { useI18n } from '../i18n/translations';
 import { classifySingleRgb, sampleCubeGridFromImageData } from '../ocr/colorAnalyzer';
 
 interface CameraScannerProps {
@@ -68,6 +68,7 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
   onComplete,
   onSwitchManual
 }) => {
+  const { t } = useI18n();
   const [activeFace, setActiveFace] = useState<FaceId>(initialFace ?? CAPTURE_ORDER[0]);
   const [captured, setCaptured] = useState<Partial<Record<FaceId, CapturedFace>>>(
     () => initialCaptured ?? {}
@@ -106,9 +107,7 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
 
     async function startCamera() {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        setCameraError(
-          'Camera API is unavailable in this browser context. Use Upload Photo or Manual Paint below.'
-        );
+        setCameraError('UNAVAILABLE');
         return;
       }
       try {
@@ -138,9 +137,7 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
         setCameraError(null);
       } catch {
         if (!cancelled) {
-          setCameraError(
-            'Camera permission denied or no camera found. You can upload a photo of each face or paint colors manually.'
-          );
+          setCameraError('DENIED');
         }
       }
     }
@@ -229,7 +226,7 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
     (faceData: CapturedFace) => {
       const next = { ...captured, [faceData.face]: faceData };
       setCaptured(next);
-      setFlashMsg(`Captured ${FACE_LABELS[faceData.face].title}`);
+      setFlashMsg(t.capturedFaceMsg(t.faceLabels[faceData.face].title));
       setCapturePulse(true);
       window.setTimeout(() => setCapturePulse(false), 320);
 
@@ -250,13 +247,13 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
         }
       }
     },
-    [captured, onComplete, stopCamera]
+    [captured, onComplete, stopCamera, t]
   );
 
   const handleCapture = () => {
     const res = sampleCurrentVideoFrame();
     if (!res) {
-      setFlashMsg('Waiting for camera frame...');
+      setFlashMsg(t.waitingFrame);
       return;
     }
     commitCapturedFace({
@@ -287,11 +284,11 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
     if (!file) return;
 
     if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
-      setFlashMsg('Please upload a JPEG, PNG, or WebP image.');
+      setFlashMsg(t.invalidImageType);
       return;
     }
     if (file.size > MAX_UPLOAD_BYTES) {
-      setFlashMsg('Image is too large (max 10 MB).');
+      setFlashMsg(t.imageTooLarge);
       return;
     }
 
@@ -332,17 +329,24 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
-      setFlashMsg('Could not decode uploaded image.');
+      setFlashMsg(t.imageDecodeError);
     };
     img.src = url;
   };
 
   const capturedCount = CAPTURE_ORDER.filter((f) => Boolean(captured[f])).length;
+  const activeFaceLabel = t.faceLabels[activeFace];
+  const cameraErrorText =
+    cameraError === 'UNAVAILABLE'
+      ? t.cameraUnavailable
+      : cameraError === 'DENIED'
+        ? t.cameraDenied
+        : null;
 
   return (
     <div className="scanner-wrap screen-enter">
       {/* 6-Side Progress Bar */}
-      <div className="scanner-progress" role="tablist" aria-label="Cube faces">
+      <div className="scanner-progress" dir="ltr" role="tablist" aria-label="Cube faces">
         {CAPTURE_ORDER.map((face) => {
           const isDone = Boolean(captured[face]);
           const isActive = activeFace === face;
@@ -402,7 +406,7 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
           <div className="camera-fallback">
             <Camera size={36} style={{ opacity: 0.6, marginBottom: 10 }} />
             <p style={{ fontSize: 14, lineHeight: 1.5, color: '#cbd5e1', margin: '0 0 16px' }}>
-              {cameraError}
+              {cameraErrorText}
             </p>
             <button
               type="button"
@@ -410,7 +414,7 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
               onClick={() => fileInputRef.current?.click()}
             >
               <ImagePlus size={16} />
-              Upload Photo for {FACE_LABELS[activeFace].title}
+              {t.uploadPhotoFor(activeFaceLabel.title)}
             </button>
           </div>
         )}
@@ -419,10 +423,10 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
       {/* Instruction Banner */}
       <div className="scanner-guide">
         <h3>
-          Side {capturedCount < 6 ? `${capturedCount + 1}/6` : '6/6'} · {FACE_LABELS[activeFace].title}
+          {t.sideProgress(capturedCount < 6 ? capturedCount + 1 : 6)} · {activeFaceLabel.title}
         </h3>
         <p key={flashMsg ?? activeFace} className="guide-text-pop">
-          {flashMsg ?? FACE_LABELS[activeFace].guide}
+          {flashMsg ?? activeFaceLabel.guide}
         </p>
       </div>
 
@@ -441,10 +445,10 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
           type="button"
           className="cam-tool-btn"
           onClick={() => fileInputRef.current?.click()}
-          title="Upload a photo instead"
+          title={t.uploadPhotoFor(activeFaceLabel.title)}
         >
           <ImagePlus size={16} />
-          Photo
+          {t.photoBtn}
         </button>
 
         {!cameraError ? (
@@ -452,7 +456,7 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
             type="button"
             className="shutter-btn"
             onClick={handleCapture}
-            aria-label={`Capture ${FACE_LABELS[activeFace].title}`}
+            aria-label={t.captureAria(activeFaceLabel.title)}
           >
             <span className="shutter-btn-inner" />
           </button>
@@ -464,7 +468,7 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
             onClick={() => onSwitchManual(captured)}
           >
             <Grid size={16} />
-            Manual Net
+            {t.manualNetBtn}
           </button>
         )}
 
@@ -476,7 +480,7 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
             style={torchOn ? { background: '#facc15', color: '#0f172a' } : undefined}
           >
             <Flashlight size={16} />
-            Light
+            {t.lightBtn}
           </button>
         ) : (
           <button
@@ -488,7 +492,7 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
             }}
           >
             <RotateCcw size={15} />
-            Manual
+            {t.manualBtn}
           </button>
         )}
       </div>

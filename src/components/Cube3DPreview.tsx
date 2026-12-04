@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { parseMove } from '../cube/engine';
 import { COLOR_META, CubeColor, CubeFaces, CubeSize } from '../cube/types';
+import { useI18n } from '../i18n/translations';
 
 export interface CubeTurnTransition {
   fromFaces: CubeFaces;
@@ -271,6 +272,7 @@ export const Cube3DPreview: React.FC<Cube3DPreviewProps> = ({
   interactive = false,
   celebrate = false
 }) => {
+  const { t } = useI18n();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const viewRef = useRef({ yaw: DEFAULT_YAW, pitch: DEFAULT_PITCH });
   const dragRef = useRef<{ active: boolean; x: number; y: number }>({
@@ -847,7 +849,7 @@ export const Cube3DPreview: React.FC<Cube3DPreviewProps> = ({
   };
 
   return (
-    <div className="cube-3d-wrap">
+    <div className="cube-3d-wrap" dir="ltr">
       <canvas
         ref={canvasRef}
         className={`cube-3d-canvas ${interactive ? 'interactive' : ''}`}
@@ -859,11 +861,11 @@ export const Cube3DPreview: React.FC<Cube3DPreviewProps> = ({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        aria-label="3D Rubik's Cube Preview"
+        aria-label={t.cube3DAria}
       />
       {interactive && (
         <div className="cube-3d-footer">
-          <span className="cube-3d-hint">Drag cube to inspect all sides</span>
+          <span className="cube-3d-hint">{t.dragCubeHint}</span>
           {hasOrbited && (
             <button
               type="button"
@@ -871,7 +873,7 @@ export const Cube3DPreview: React.FC<Cube3DPreviewProps> = ({
               onClick={handleResetView}
             >
               <RotateCcw size={11} />
-              Reset Angle
+              {t.resetAngle}
             </button>
           )}
         </div>

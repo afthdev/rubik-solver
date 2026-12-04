@@ -50,6 +50,12 @@ export interface SolveResult {
 export interface ValidationIssue {
   code: string;
   message: string;
+  meta?: {
+    face?: FaceId;
+    color?: CubeColor;
+    actual?: number;
+    expected?: number;
+  };
 }
 
 export const FACE_ORDER: readonly FaceId[] = ['U', 'R', 'F', 'D', 'L', 'B'] as const;
