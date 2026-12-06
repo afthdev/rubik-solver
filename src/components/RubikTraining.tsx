@@ -329,7 +329,8 @@ export const RubikTraining: React.FC<RubikTrainingProps> = ({ onBack }) => {
   );
 
   return (
-    <main className="screen-body screen-enter">
+    <>
+      <main className="screen-body screen-enter">
       <div className="subscreen-top-row">
         <button type="button" className="icon-pill-btn" onClick={onBack}>
           <ArrowLeft size={15} />
@@ -608,6 +609,7 @@ export const RubikTraining: React.FC<RubikTrainingProps> = ({ onBack }) => {
           </div>
         </div>
       )}
+      </main>
 
       {/* Interactive 3D Practice Modal */}
       {practice && (
@@ -759,6 +761,6 @@ export const RubikTraining: React.FC<RubikTrainingProps> = ({ onBack }) => {
           </div>
         </div>
       )}
-    </main>
+    </>
   );
 };

@@ -78,6 +78,7 @@ export const RubikPlayground: React.FC<RubikPlaygroundProps> = ({
   const [patternTurnAnim, setPatternTurnAnim] = useState<CubeTurnTransition | null>(null);
   const [copiedPattern, setCopiedPattern] = useState(false);
   const animCounterRef = useRef(1);
+  const patternShowcaseRef = useRef<HTMLDivElement | null>(null);
 
   const patternMoves = useMemo(() => splitAlg(selectedPattern.alg), [selectedPattern]);
 
@@ -271,6 +272,7 @@ export const RubikPlayground: React.FC<RubikPlaygroundProps> = ({
     setPatternMode('applied');
     setPatternStep(splitAlg(pat.alg).length);
     setCopiedPattern(false);
+    patternShowcaseRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   };
 
   const handleCopyPattern = async () => {
@@ -531,7 +533,7 @@ export const RubikPlayground: React.FC<RubikPlaygroundProps> = ({
       {tab === 'patterns' && (
         <div className="training-stack card-stagger-3">
           {/* Active Pattern 3D Showcase */}
-          <div className="card" style={{ padding: '14px' }}>
+          <div ref={patternShowcaseRef} className="card" style={{ padding: '14px' }}>
             <div className="review-header-row" style={{ marginBottom: 6 }}>
               <div>
                 <span className="phase-badge" style={{ marginBottom: 4 }}>
