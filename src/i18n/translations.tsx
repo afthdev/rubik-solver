@@ -160,6 +160,9 @@ export interface TranslationBundle {
   closeMenuAria: string;
   drawerFeatures: string;
   drawerPrefs: string;
+  drawerDonateTitle: string;
+  drawerDonateDesc: string;
+  drawerDonateBadge: string;
   settingsTitle: string;
   appearanceSection: string;
   darkModeLabel: string;
@@ -473,12 +476,15 @@ const en: TranslationBundle = {
   closeMenuAria: "Close menu",
   drawerFeatures: "Features",
   drawerPrefs: "Preferences",
+  drawerDonateTitle: "Support Play Rubik",
+  drawerDonateDesc: "Enjoying the app? Donation options will be available here soon.",
+  drawerDonateBadge: "Coming Soon",
   settingsTitle: "Settings",
   appearanceSection: "Appearance",
   darkModeLabel: "Dark Mode",
   darkModeDesc: "Use dark colors for low-light solving",
   languageSection: "Language",
-  madeByFooter: "Crafted by afthdev",
+  madeByFooter: "Crafted by afthdev.ai",
   recentSolvesTitle: "Recent Solves",
   filterAll: "All",
   filterScan: "Scan",
@@ -751,7 +757,7 @@ const id: TranslationBundle = {
     "Setelah memindai, ketuk stiker yang kurang sesuai di layar Tinjauan sebelum menyelesaikan.",
   ],
 
-  rubikTimerBtn: "Timer Rubik",
+  rubikTimerBtn: "Timer",
   scrambleSection: "Pola Acak & Algoritma",
   newScrambleBtn: "Acak Baru",
   scrambleHoldHint: "Mulai terpecahkan · Putih Atas · Hijau Depan",
@@ -772,7 +778,7 @@ const id: TranslationBundle = {
   deleteSolveAria: "Hapus catatan",
 
   featuresGroupLabel: "Fitur",
-  solveRubikTitle: "Pecahkan Rubik",
+  solveRubikTitle: "Pindai",
   solveRubikDesc:
     "Pindai 6 sisi dengan kamera atau isi warna untuk langkah solusi 3D.",
   rubikTimerDesc:
@@ -781,12 +787,15 @@ const id: TranslationBundle = {
   closeMenuAria: "Tutup menu",
   drawerFeatures: "Fitur",
   drawerPrefs: "Preferensi",
+  drawerDonateTitle: "Dukung Play Rubik",
+  drawerDonateDesc: "Suka aplikasi ini? Opsi donasi akan segera tersedia di sini.",
+  drawerDonateBadge: "Segera Hadir",
   settingsTitle: "Pengaturan",
   appearanceSection: "Tampilan",
   darkModeLabel: "Mode Gelap",
   darkModeDesc: "Gunakan tema gelap agar nyaman di ruangan redup",
   languageSection: "Bahasa",
-  madeByFooter: "Dibuat oleh afthdev",
+  madeByFooter: "Dibuat oleh afthdev.ai",
   recentSolvesTitle: "Riwayat Solusi",
   filterAll: "Semua",
   filterScan: "Pindai",
@@ -803,10 +812,10 @@ const id: TranslationBundle = {
   heroScrambleBtn: "Acak",
   heroPatternCycleBtn: "Putar",
 
-  rubikTrainingBtn: "Latihan Rubik",
+  rubikTrainingBtn: "Latihan",
   rubikTrainingDesc:
     "Panduan pemula hingga mahir, CFOP, F2L, serta 57 OLL & 21 PLL.",
-  trainingTitle: "Latihan Rubik",
+  trainingTitle: "Latihan",
   trainingHeroTitle: "Panduan Zero to Hero",
   trainingHeroDesc:
     "Kuasai metode pemula, F2L, serta seluruh 57 OLL & 21 PLL dengan simulasi 3D.",
@@ -822,10 +831,10 @@ const id: TranslationBundle = {
   trainingTwoLookShort: "2-Look",
   trainingPreview3dBtn: "Ketuk 3D",
 
-  rubikPlaygroundBtn: "Playground Rubik",
+  rubikPlaygroundBtn: "Playground",
   rubikPlaygroundDesc:
     "Goyangkan HP untuk mengacak kubus & jelajahi koleksi pola unik 3D.",
-  playgroundTitle: "Playground Rubik",
+  playgroundTitle: "Playground",
   playgroundHeroTitle: "Mini Game & Pola Unik",
   playgroundHeroDesc:
     "Goyangkan ponsel untuk acakan instan atau terapkan berbagai pola geometris pada kubus 3D.",
@@ -1047,7 +1056,7 @@ const ja: TranslationBundle = {
     "撮影後、色が違う箇所があれば確認画面でタップして修正してから解法を計算してください。",
   ],
 
-  rubikTimerBtn: "ルービックタイマー",
+  rubikTimerBtn: "タイマー",
   scrambleSection: "スクランブル模様と手順",
   newScrambleBtn: "新しい手順",
   scrambleHoldHint: "完成状態から · 白が上 · 緑が前",
@@ -1069,7 +1078,7 @@ const ja: TranslationBundle = {
   deleteSolveAria: "記録を削除",
 
   featuresGroupLabel: "機能",
-  solveRubikTitle: "ルービック解法",
+  solveRubikTitle: "スキャン",
   solveRubikDesc:
     "カメラで6面をスキャン、または手動入力して3D手順を表示します。",
   rubikTimerDesc: "スクランブル生成、3D手順ガイド、タイマー、Ao5 / Ao12 記録。",
@@ -1077,12 +1086,15 @@ const ja: TranslationBundle = {
   closeMenuAria: "メニューを閉じる",
   drawerFeatures: "機能一覧",
   drawerPrefs: "環境設定",
+  drawerDonateTitle: "開発を支援する",
+  drawerDonateDesc: "アプリを気に入っていただけましたか？寄付機能は近日公開予定です。",
+  drawerDonateBadge: "近日公開",
   settingsTitle: "設定",
   appearanceSection: "外観",
   darkModeLabel: "ダークモード",
   darkModeDesc: "暗い場所でも見やすい配色に切り替えます",
   languageSection: "言語",
-  madeByFooter: "作成: afthdev",
+  madeByFooter: "作成: afthdev.ai",
   recentSolvesTitle: "最近の履歴",
   filterAll: "すべて",
   filterScan: "スキャン",
@@ -1099,10 +1111,10 @@ const ja: TranslationBundle = {
   heroScrambleBtn: "混ぜる",
   heroPatternCycleBtn: "回す",
 
-  rubikTrainingBtn: "ルービック道場",
+  rubikTrainingBtn: "トレーニング",
   rubikTrainingDesc:
     "初心者からCFOP・F2L・全57 OLL・全21 PLLを図解と3Dで習得。",
-  trainingTitle: "ルービック道場",
+  trainingTitle: "トレーニング",
   trainingHeroTitle: "ゼロから達人へのガイド",
   trainingHeroDesc:
     "初心者手順、CFOP・F2L、全57種OLLと全21種PLLを3D再生付きで学べます。",
@@ -1358,7 +1370,7 @@ const ru: TranslationBundle = {
     "После сканирования проверьте цвета на экране обзора и исправьте ошибки нажатием.",
   ],
 
-  rubikTimerBtn: "Таймер кубика",
+  rubikTimerBtn: "Таймер",
   scrambleSection: "Скрамбл и схема сборки",
   newScrambleBtn: "Новый скрамбл",
   scrambleHoldHint: "Из собранного · Белый сверху · Зелёный спереди",
@@ -1379,7 +1391,7 @@ const ru: TranslationBundle = {
   deleteSolveAria: "Удалить результат",
 
   featuresGroupLabel: "Функции",
-  solveRubikTitle: "Сборка кубика",
+  solveRubikTitle: "Скан",
   solveRubikDesc:
     "Сканируйте 6 граней камерой или раскрасьте вручную для 3D-решения.",
   rubikTimerDesc: "Скрамблы, 3D-инструкция, секундомер, Ao5 и Ao12.",
@@ -1387,12 +1399,15 @@ const ru: TranslationBundle = {
   closeMenuAria: "Закрыть меню",
   drawerFeatures: "Разделы",
   drawerPrefs: "Настройки",
+  drawerDonateTitle: "Поддержать проект",
+  drawerDonateDesc: "Нравится приложение? Раздел поддержки скоро появится здесь.",
+  drawerDonateBadge: "Скоро",
   settingsTitle: "Настройки",
   appearanceSection: "Оформление",
   darkModeLabel: "Тёмная тема",
   darkModeDesc: "Тёмные цвета для комфортной сборки при слабом свете",
   languageSection: "Язык",
-  madeByFooter: "Создано afthdev",
+  madeByFooter: "Создано afthdev.ai",
   recentSolvesTitle: "Недавние сборки",
   filterAll: "Все",
   filterScan: "Скан",
@@ -1408,10 +1423,10 @@ const ru: TranslationBundle = {
   heroScrambleBtn: "Запутать",
   heroPatternCycleBtn: "Поворот",
 
-  rubikTrainingBtn: "Обучение Рубику",
+  rubikTrainingBtn: "Обучение",
   rubikTrainingDesc:
     "От новичка до профи: CFOP, F2L, все 57 OLL и 21 PLL с 3D-превью.",
-  trainingTitle: "Обучение Рубику",
+  trainingTitle: "Обучение",
   trainingHeroTitle: "Путь от новичка до профи",
   trainingHeroDesc:
     "Пошаговая база, CFOP, F2L и полная таблица из 57 OLL и 21 PLL с 3D-анимацией.",
@@ -1427,10 +1442,10 @@ const ru: TranslationBundle = {
   trainingTwoLookShort: "2-Look",
   trainingPreview3dBtn: "В 3D",
 
-  rubikPlaygroundBtn: "Игровая зона",
+  rubikPlaygroundBtn: "Игры",
   rubikPlaygroundDesc:
     "Встряхните телефон для скрамбла и примеряйте уникальные 3D-узоры.",
-  playgroundTitle: "Игровая зона",
+  playgroundTitle: "Игры",
   playgroundHeroTitle: "Мини-игры и узоры",
   playgroundHeroDesc:
     "Встряхните смартфон для перемешивания или соберите эффектные узоры на 3D-кубе.",
@@ -1659,7 +1674,7 @@ const ar: TranslationBundle = {
     "بعد المسح، اضغط على أي مربع غير متطابق في شاشة المراجعة لتصحيحه قبل الحل.",
   ],
 
-  rubikTimerBtn: "مؤقت روبيك",
+  rubikTimerBtn: "المؤقت",
   scrambleSection: "نمط الخلط والخوارزمية",
   newScrambleBtn: "خلط جديد",
   scrambleHoldHint: "ابدأ محلولاً · الأبيض أعلى · الأخضر أمام",
@@ -1680,7 +1695,7 @@ const ar: TranslationBundle = {
   deleteSolveAria: "حذف النتيجة",
 
   featuresGroupLabel: "الميزات",
-  solveRubikTitle: "حل المكعب",
+  solveRubikTitle: "مسح",
   solveRubikDesc:
     "امسح 6 أوجه بالكاميرا أو لوّنها يدوياً للحصول على خطوات الحل ثلاثية الأبعاد.",
   rubikTimerDesc: "مولد خلط، دليل ثلاثي الأبعاد، مؤقت سرعة، وحساب Ao5 و Ao12.",
@@ -1688,12 +1703,15 @@ const ar: TranslationBundle = {
   closeMenuAria: "إغلاق القائمة",
   drawerFeatures: "الميزات",
   drawerPrefs: "التفضيلات",
+  drawerDonateTitle: "دعم التطبيق",
+  drawerDonateDesc: "هل أعجبك التطبيق؟ ستتوفر خيارات التبرع هنا قريباً.",
+  drawerDonateBadge: "قريباً",
   settingsTitle: "الإعدادات",
   appearanceSection: "المظهر",
   darkModeLabel: "الوضع الداكن",
   darkModeDesc: "استخدم ألواناً داكنة للراحة في الإضاءة المنخفضة",
   languageSection: "اللغة",
-  madeByFooter: "تطوير afthdev",
+  madeByFooter: "تطوير afthdev.ai",
   recentSolvesTitle: "السجل الأخير",
   filterAll: "الكل",
   filterScan: "مسح",
@@ -1709,10 +1727,10 @@ const ar: TranslationBundle = {
   heroScrambleBtn: "خلط",
   heroPatternCycleBtn: "تدوير",
 
-  rubikTrainingBtn: "تدريب روبيك",
+  rubikTrainingBtn: "التدريب",
   rubikTrainingDesc:
     "دليل من الصفر للاحتراف، CFOP و F2L وجميع 57 OLL و 21 PLL.",
-  trainingTitle: "تدريب روبيك",
+  trainingTitle: "التدريب",
   trainingHeroTitle: "دليل من الصفر إلى الاحتراف",
   trainingHeroDesc:
     "تعلّم طريقة المبتدئين و F2L وجميع خوارزميات OLL (57) و PLL (21) بالمعاينة ثلاثية الأبعاد.",
@@ -1728,10 +1746,10 @@ const ar: TranslationBundle = {
   trainingTwoLookShort: "2-Look",
   trainingPreview3dBtn: "معاينة 3D",
 
-  rubikPlaygroundBtn: "ملعب روبيك",
+  rubikPlaygroundBtn: "الملعب",
   rubikPlaygroundDesc:
     "هزّ الهاتف لخلط المكعب واكتشف أنماطاً فريدة ثلاثية الأبعاد.",
-  playgroundTitle: "ملعب روبيك",
+  playgroundTitle: "الملعب",
   playgroundHeroTitle: "ألعاب وأنماط المكعب",
   playgroundHeroDesc:
     "هزّ جهازك لخلط فوري مع نسخ الرموز أو جرّب أروع الأنماط الهندسية على المكعب.",

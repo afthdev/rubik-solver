@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, Camera, Layers, RotateCw } from 'lucide-react';
+import { ArrowLeft, Camera, Layers } from 'lucide-react';
 import { useI18n } from '../i18n/translations';
 
 interface NotationGuideProps {
@@ -66,12 +66,9 @@ export const NotationGuide: React.FC<NotationGuideProps> = ({ onBack }) => {
             const item = t.basicFaces[code];
             return (
               <div key={code} className="notation-item">
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <span className="notation-code" dir="ltr">
-                    {code}
-                  </span>
-                  <RotateCw size={14} color="#64748b" />
-                </div>
+                <span className="notation-code" dir="ltr">
+                  {code}
+                </span>
                 <strong style={{ fontSize: 13 }}>{item.title}</strong>
                 <span className="notation-desc">{item.desc}</span>
               </div>

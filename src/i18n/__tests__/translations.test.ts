@@ -34,7 +34,8 @@ describe('i18n Language Switcher Bundles', () => {
       expect(bundle.finishHistoryTitle(5).length).toBeGreaterThan(0);
       expect(bundle.settingsTitle.length).toBeGreaterThan(0);
       expect(bundle.recentSolvesTitle.length).toBeGreaterThan(0);
-      expect(bundle.madeByFooter).toContain('afthdev');
+      expect(bundle.drawerDonateTitle.length).toBeGreaterThan(0);
+      expect(bundle.madeByFooter).toContain('afthdev.ai');
       expect(bundle.appTitle).toBe('Play Rubik');
     }
 
