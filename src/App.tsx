@@ -3,16 +3,19 @@ import {
   BookOpen,
   Camera,
   ChevronRight,
+  Gamepad2,
+  GraduationCap,
   Grid,
   History,
   Home,
   Menu,
+  RotateCw,
   Settings,
   Shuffle,
   Timer,
   X
 } from 'lucide-react';
-import { applyMoves, cloneCube, createSolvedCube, generateScramble } from './cube/engine';
+import { applyMove, applyMoves, cloneCube, createSolvedCube, generateScramble } from './cube/engine';
 import { solveCube } from './cube/solver';
 import {
   CapturedFace,
@@ -33,14 +36,29 @@ import { useI18n } from './i18n/translations';
 import { mergeAndAnalyzeSixFaces } from './ocr/colorAnalyzer';
 import { loadSavedSolves, saveSolves, TimerSolve } from './timer/stats';
 import { CameraScanner } from './components/CameraScanner';
+import { Cube3DPreview, CubeTurnTransition } from './components/Cube3DPreview';
 import { CubeReview } from './components/CubeReview';
 import { NotationGuide } from './components/NotationGuide';
 import { RecentHistory } from './components/RecentHistory';
+import { RubikPlayground } from './components/RubikPlayground';
 import { RubikTimer } from './components/RubikTimer';
+import { RubikTraining } from './components/RubikTraining';
 import { SettingsScreen, ThemeMode } from './components/SettingsScreen';
 import { SolutionPlayer } from './components/SolutionPlayer';
 
-type Screen = 'home' | 'scan' | 'review' | 'solve' | 'guide' | 'timer' | 'history' | 'settings';
+type Screen =
+  | 'home'
+  | 'scan'
+  | 'review'
+  | 'solve'
+  | 'guide'
+  | 'timer'
+  | 'training'
+  | 'playground'
+  | 'history'
+  | 'settings';
+
+const HERO_TWIST_SEQ = ['R', 'U', "R'", "U'", "F'", 'L', 'D2', "B'"];
 
 const CUBE_SIZES: { size: CubeSize; label: string }[] = [
   { size: 2, label: '2×2' },
@@ -82,6 +100,14 @@ export const App: React.FC = () => {
 
   const [scanHistory, setScanHistory] = useState<ScanSolveEntry[]>(loadScanHistory);
   const [timerSolves, setTimerSolves] = useState<TimerSolve[]>(loadSavedSolves);
+  const [timerInitialScramble, setTimerInitialScramble] = useState<string[] | null>(null);
+
+  // Interactive landing hero 3D cube state
+  const [heroCube, setHeroCube] = useState<CubeFaces>(() =>
+    applyMoves(createSolvedCube(3), 3, ['U2', 'D2', 'R2', 'L2', 'F2', 'B2'])
+  );
+  const [heroTurnAnim, setHeroTurnAnim] = useState<CubeTurnTransition | null>(null);
+  const [heroMoveIdx, setHeroMoveIdx] = useState(0);
 
   useEffect(() => {
     try {
@@ -121,11 +147,40 @@ export const App: React.FC = () => {
   );
 
   const navigateTo = (next: Screen) => {
+    if (next === 'timer') {
+      setTimerInitialScramble(null);
+    }
     if (next !== screen) {
       setPrevScreen(screen);
       setScreen(next);
     }
     setDrawerOpen(false);
+  };
+
+  const handleOpenTimerWithScramble = (nextSize: CubeSize, nextScramble: string[]) => {
+    setSize(nextSize);
+    setTimerInitialScramble(nextScramble);
+    setPrevScreen(screen);
+    setScreen('timer');
+    setDrawerOpen(false);
+  };
+
+  const handleHeroTwist = () => {
+    const move = HERO_TWIST_SEQ[heroMoveIdx % HERO_TWIST_SEQ.length];
+    const nextFaces = applyMove(heroCube, 3, move);
+    setHeroTurnAnim({
+      fromFaces: heroCube,
+      move,
+      id: Date.now() + heroMoveIdx
+    });
+    setHeroCube(nextFaces);
+    setHeroMoveIdx((i) => i + 1);
+  };
+
+  const handleHeroReset = () => {
+    setHeroTurnAnim(null);
+    setHeroCube(createSolvedCube(3));
+    setHeroMoveIdx(0);
   };
 
   const selectSize = (nextSize: CubeSize) => {
@@ -312,10 +367,60 @@ export const App: React.FC = () => {
         {/* Active Screen */}
         {screen === 'home' && (
           <main className="screen-body screen-enter">
-            <div className="card card-stagger-1">
-              <p className="section-label">{t.homeEyebrow}</p>
-              <h1 className="hero-title">{t.homeTitle}</h1>
-              <p className="muted-text">{t.homeDesc}</p>
+            {/* Minimalist Interactive 3D Hero Card */}
+            <div className="card hero-card-cool card-stagger-1">
+              <div className="hero-spectrum-bar" aria-hidden="true">
+                <span style={{ background: '#F8FAFC', border: '1px solid rgba(15,23,42,0.16)' }} />
+                <span style={{ background: '#DC2626' }} />
+                <span style={{ background: '#16A34A' }} />
+                <span style={{ background: '#FACC15' }} />
+                <span style={{ background: '#EA580C' }} />
+                <span style={{ background: '#2563EB' }} />
+              </div>
+
+              <div className="hero-split-layout">
+                <div className="hero-copy-col">
+                  <p className="section-label" style={{ marginBottom: 6 }}>
+                    {t.homeEyebrow}
+                  </p>
+                  <h1 className="hero-title">{t.homeTitle}</h1>
+                  <p className="muted-text" style={{ fontSize: 13 }}>
+                    {t.homeDesc}
+                  </p>
+                </div>
+
+                <div className="hero-cube-stage">
+                  <Cube3DPreview
+                    faces={heroCube}
+                    size={3}
+                    transition={heroTurnAnim}
+                    durationMs={320}
+                    compact
+                    interactive
+                  />
+                  <div className="hero-cube-controls">
+                    <button
+                      type="button"
+                      className="hero-mini-btn"
+                      onClick={handleHeroTwist}
+                    >
+                      <RotateCw size={11} />
+                      <span>{t.heroPatternCycleBtn}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="hero-mini-btn ghost"
+                      onClick={handleHeroReset}
+                    >
+                      <span>{t.resetSolvedBtn}</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="hero-footer-hint">
+                <span>{t.heroCubeTapHint}</span>
+              </div>
             </div>
 
             {/* Grouped Features Section */}
@@ -325,7 +430,7 @@ export const App: React.FC = () => {
                   {t.featuresGroupLabel}
                 </p>
                 <span className="features-count-pill" dir="ltr">
-                  2
+                  4
                 </span>
               </div>
 
@@ -384,7 +489,53 @@ export const App: React.FC = () => {
                 </div>
               </div>
 
-              {/* Feature 2: Rubik Timer */}
+              {/* Feature 2: Rubik Training */}
+              <button
+                type="button"
+                className="card feature-action-card"
+                onClick={() => navigateTo('training')}
+              >
+                <div className="feature-block-head" style={{ margin: 0 }}>
+                  <div className="feature-icon-box training">
+                    <GraduationCap size={18} />
+                  </div>
+                  <div className="feature-head-text">
+                    <div className="feature-title-row">
+                      <h2 className="feature-title">{t.rubikTrainingBtn}</h2>
+                      <span className="timer-entry-badge" dir="ltr">
+                        CFOP · OLL · PLL
+                      </span>
+                    </div>
+                    <p className="feature-desc">{t.rubikTrainingDesc}</p>
+                  </div>
+                  <ChevronRight size={18} className="feature-chevron" />
+                </div>
+              </button>
+
+              {/* Feature 3: Rubik Playground */}
+              <button
+                type="button"
+                className="card feature-action-card"
+                onClick={() => navigateTo('playground')}
+              >
+                <div className="feature-block-head" style={{ margin: 0 }}>
+                  <div className="feature-icon-box playground">
+                    <Gamepad2 size={18} />
+                  </div>
+                  <div className="feature-head-text">
+                    <div className="feature-title-row">
+                      <h2 className="feature-title">{t.rubikPlaygroundBtn}</h2>
+                      <span className="timer-entry-badge" dir="ltr">
+                        Shake · Patterns
+                      </span>
+                    </div>
+                    <p className="feature-desc">{t.rubikPlaygroundDesc}</p>
+                  </div>
+                  <ChevronRight size={18} className="feature-chevron" />
+                </div>
+              </button>
+
+              {/* Feature 4: Rubik Timer */}
               <button
                 type="button"
                 className="card feature-action-card"
@@ -467,10 +618,22 @@ export const App: React.FC = () => {
 
         {screen === 'timer' && (
           <RubikTimer
+            key={timerInitialScramble ? timerInitialScramble.join('-') : 'default-timer'}
             initialSize={size}
+            initialScramble={timerInitialScramble}
             onSizeChange={(nextSize) => setSize(nextSize)}
             solves={timerSolves}
             onSolvesChange={setTimerSolves}
+          />
+        )}
+
+        {screen === 'training' && <RubikTraining onBack={() => navigateTo('home')} />}
+
+        {screen === 'playground' && (
+          <RubikPlayground
+            initialSize={size}
+            onBack={() => navigateTo('home')}
+            onOpenTimerWithScramble={handleOpenTimerWithScramble}
           />
         )}
 
@@ -545,6 +708,24 @@ export const App: React.FC = () => {
                 >
                   <Camera size={17} />
                   <span>{t.solveRubikTitle}</span>
+                </button>
+
+                <button
+                  type="button"
+                  className={`drawer-nav-item ${screen === 'training' ? 'active' : ''}`}
+                  onClick={() => navigateTo('training')}
+                >
+                  <GraduationCap size={17} />
+                  <span>{t.rubikTrainingBtn}</span>
+                </button>
+
+                <button
+                  type="button"
+                  className={`drawer-nav-item ${screen === 'playground' ? 'active' : ''}`}
+                  onClick={() => navigateTo('playground')}
+                >
+                  <Gamepad2 size={17} />
+                  <span>{t.rubikPlaygroundBtn}</span>
                 </button>
 
                 <button

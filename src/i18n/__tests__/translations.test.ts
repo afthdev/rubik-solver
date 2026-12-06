@@ -10,7 +10,7 @@ describe('i18n Language Switcher Bundles', () => {
   it('provides complete face labels, color names, and move descriptions for every language', () => {
     const faceIds = ['F', 'R', 'B', 'L', 'U', 'D'] as const;
     const colorIds = ['W', 'R', 'G', 'Y', 'O', 'B'] as const;
-    const sampleMoves = ['R', "U'", 'F2', 'Rw', "Dw'"];
+    const sampleMoves = ['R', "U'", 'F2', 'Rw', "Dw'", 'M2', 'x'];
 
     for (const opt of SUPPORTED_LANGUAGES) {
       const bundle = TRANSLATIONS[opt.code];
@@ -27,6 +27,9 @@ describe('i18n Language Switcher Bundles', () => {
       expect(bundle.howSteps).toHaveLength(3);
       expect(bundle.ocrTips).toHaveLength(4);
       expect(bundle.rubikTimerBtn.length).toBeGreaterThan(0);
+      expect(bundle.rubikTrainingBtn.length).toBeGreaterThan(0);
+      expect(bundle.rubikPlaygroundBtn.length).toBeGreaterThan(0);
+      expect(bundle.patternCollectionLabel(12).length).toBeGreaterThan(0);
       expect(bundle.finishHistoryTitle(5).length).toBeGreaterThan(0);
       expect(bundle.settingsTitle.length).toBeGreaterThan(0);
       expect(bundle.recentSolvesTitle.length).toBeGreaterThan(0);

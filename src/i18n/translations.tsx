@@ -169,6 +169,49 @@ export interface TranslationBundle {
   movesCountLabel: (n: number) => string;
   viewStepsBtn: string;
   clearHistoryBtn: string;
+
+  // Landing Hero Showcase
+  heroCubeTapHint: string;
+  heroPatternCycleBtn: string;
+
+  // Rubik Training
+  rubikTrainingBtn: string;
+  rubikTrainingDesc: string;
+  trainingTitle: string;
+  trainingHeroTitle: string;
+  trainingHeroDesc: string;
+  trainingTabRoadmap: string;
+  trainingBeginnerLabel: string;
+  trainingCfopLabel: string;
+  trainingQuickJump: string;
+  trainingF2lIntro: string;
+  trainingSearchOll: string;
+  trainingSearchPll: string;
+  trainingTwoLookBadge: string;
+  trainingTwoLookShort: string;
+  trainingPreview3dBtn: string;
+
+  // Rubik Playground
+  rubikPlaygroundBtn: string;
+  rubikPlaygroundDesc: string;
+  playgroundTitle: string;
+  playgroundHeroTitle: string;
+  playgroundHeroDesc: string;
+  playgroundTabShake: string;
+  playgroundTabPatterns: string;
+  shakeSensorReady: string;
+  shakeSensorPrompt: string;
+  shakeSensorFallback: string;
+  enableShakeBtn: string;
+  beforeShakeLabel: string;
+  afterShakeLabel: string;
+  shakeReadyHint: string;
+  shakeCubeBtn: string;
+  resetSolvedBtn: string;
+  scrambleNotationLabel: string;
+  openInTimerBtn: string;
+  animatePatternBtn: string;
+  patternCollectionLabel: (count: number) => string;
 }
 
 const EN_MOVE_TARGET = {
@@ -183,13 +226,19 @@ const EN_MOVE_TARGET = {
   Rw: 'Right 2 layers',
   Lw: 'Left 2 layers',
   Fw: 'Front 2 layers',
-  Bw: 'Back 2 layers'
+  Bw: 'Back 2 layers',
+  M: 'Middle (M) slice',
+  E: 'Equatorial (E) slice',
+  S: 'Standing (S) slice',
+  x: 'Entire cube (x)',
+  y: 'Entire cube (y)',
+  z: 'Entire cube (z)'
 } as const;
 
 type MoveBaseKey = keyof typeof EN_MOVE_TARGET;
 
 function parseStandardMove(move: string): { key: MoveBaseKey; dir: 'cw' | 'ccw' | 'double' } | null {
-  const m = /^([UDRLFB]w?)(['2]?)$/.exec(move.trim());
+  const m = /^([UDRLFB]w?|[MESxyz])(['2]?)$/.exec(move.trim());
   if (!m) return null;
   const key = m[1] as MoveBaseKey;
   if (!(key in EN_MOVE_TARGET)) return null;
@@ -406,7 +455,47 @@ const en: TranslationBundle = {
   noRecentSolves: 'No solves recorded yet. Scan a cube or stop the timer to log solves!',
   movesCountLabel: (n) => `${n} moves`,
   viewStepsBtn: 'View Steps',
-  clearHistoryBtn: 'Clear All'
+  clearHistoryBtn: 'Clear All',
+
+  heroCubeTapHint: 'Interactive 3D · Drag or tap twist',
+  heroPatternCycleBtn: 'Twist',
+
+  rubikTrainingBtn: 'Rubik Training',
+  rubikTrainingDesc: 'Zero-to-hero guide, CFOP, F2L, and all 57 OLL & 21 PLL previews.',
+  trainingTitle: 'Rubik Training',
+  trainingHeroTitle: 'Zero to Hero Speedcubing',
+  trainingHeroDesc: 'Master beginner layers, intuitive F2L, and full 57 OLL + 21 PLL algorithms with 3D playback.',
+  trainingTabRoadmap: 'Methods',
+  trainingBeginnerLabel: 'Beginner (Zero)',
+  trainingCfopLabel: 'CFOP (Hero)',
+  trainingQuickJump: 'CFOP Shortcuts',
+  trainingF2lIntro: 'Pair a white corner and its middle-layer edge together in U, then insert into the Front-Right slot.',
+  trainingSearchOll: 'Search OLL # or name (e.g. Sune, 27)...',
+  trainingSearchPll: 'Search PLL name (e.g. T Perm, Ua)...',
+  trainingTwoLookBadge: '2-Look Essential',
+  trainingTwoLookShort: '2-Look',
+  trainingPreview3dBtn: 'Tap for 3D',
+
+  rubikPlaygroundBtn: 'Rubik Playground',
+  rubikPlaygroundDesc: 'Shake phone to scramble, copy notation, and explore iconic 3D patterns.',
+  playgroundTitle: 'Rubik Playground',
+  playgroundHeroTitle: 'Mini Games & Patterns',
+  playgroundHeroDesc: 'Shake your device for instant scrambles or apply classic geometric patterns in 3D.',
+  playgroundTabShake: 'Shake Scramble',
+  playgroundTabPatterns: 'Rubik Patterns',
+  shakeSensorReady: 'Motion sensor active · Shake phone!',
+  shakeSensorPrompt: 'Tap button to enable shake sensor',
+  shakeSensorFallback: 'Tap Shake Cube below (or shake on mobile)',
+  enableShakeBtn: 'Enable Shake',
+  beforeShakeLabel: 'Before Shake',
+  afterShakeLabel: 'After Shake',
+  shakeReadyHint: 'Shake your phone or tap Shake Cube to scramble!',
+  shakeCubeBtn: 'Shake Cube',
+  resetSolvedBtn: 'Reset',
+  scrambleNotationLabel: 'Scrambled Notation (Copy)',
+  openInTimerBtn: 'Open in Rubik Timer',
+  animatePatternBtn: 'Watch Steps',
+  patternCollectionLabel: (n) => `Pattern Collection (${n})`
 };
 
 const ID_MOVE_TARGET: Record<MoveBaseKey, string> = {
@@ -421,7 +510,13 @@ const ID_MOVE_TARGET: Record<MoveBaseKey, string> = {
   Rw: '2 lapisan Kanan',
   Lw: '2 lapisan Kiri',
   Fw: '2 lapisan Depan',
-  Bw: '2 lapisan Belakang'
+  Bw: '2 lapisan Belakang',
+  M: 'Lapisan Tengah (M)',
+  E: 'Lapisan Ekuator (E)',
+  S: 'Lapisan Tengah Depan (S)',
+  x: 'Seluruh kubus (x)',
+  y: 'Seluruh kubus (y)',
+  z: 'Seluruh kubus (z)'
 };
 
 const id: TranslationBundle = {
@@ -633,7 +728,47 @@ const id: TranslationBundle = {
   noRecentSolves: 'Belum ada riwayat. Pindai kubus atau hentikan timer untuk mencatat!',
   movesCountLabel: (n) => `${n} langkah`,
   viewStepsBtn: 'Lihat Langkah',
-  clearHistoryBtn: 'Hapus Semua'
+  clearHistoryBtn: 'Hapus Semua',
+
+  heroCubeTapHint: '3D Interaktif · Geser atau ketuk putar',
+  heroPatternCycleBtn: 'Putar',
+
+  rubikTrainingBtn: 'Latihan Rubik',
+  rubikTrainingDesc: 'Panduan pemula hingga mahir, CFOP, F2L, serta 57 OLL & 21 PLL.',
+  trainingTitle: 'Latihan Rubik',
+  trainingHeroTitle: 'Panduan Zero to Hero',
+  trainingHeroDesc: 'Kuasai metode pemula, F2L, serta seluruh 57 OLL & 21 PLL dengan simulasi 3D.',
+  trainingTabRoadmap: 'Metode',
+  trainingBeginnerLabel: 'Pemula (Zero)',
+  trainingCfopLabel: 'CFOP (Hero)',
+  trainingQuickJump: 'Pintasan CFOP',
+  trainingF2lIntro: 'Pasangkan sudut putih dan tepi lapisan tengah di atas (U), lalu masukkan ke slot Depan-Kanan.',
+  trainingSearchOll: 'Cari OLL atau nama (mis. Sune, 27)...',
+  trainingSearchPll: 'Cari nama PLL (mis. T Perm, Ua)...',
+  trainingTwoLookBadge: 'Wajib 2-Look',
+  trainingTwoLookShort: '2-Look',
+  trainingPreview3dBtn: 'Ketuk 3D',
+
+  rubikPlaygroundBtn: 'Playground Rubik',
+  rubikPlaygroundDesc: 'Goyangkan HP untuk mengacak kubus & jelajahi koleksi pola unik 3D.',
+  playgroundTitle: 'Playground Rubik',
+  playgroundHeroTitle: 'Mini Game & Pola Unik',
+  playgroundHeroDesc: 'Goyangkan ponsel untuk acakan instan atau terapkan berbagai pola geometris pada kubus 3D.',
+  playgroundTabShake: 'Acak Goyangan',
+  playgroundTabPatterns: 'Pola Rubik',
+  shakeSensorReady: 'Sensor gerak aktif · Goyangkan HP!',
+  shakeSensorPrompt: 'Ketuk tombol untuk mengaktifkan sensor goyang',
+  shakeSensorFallback: 'Ketuk tombol Goyangkan di bawah',
+  enableShakeBtn: 'Aktifkan Sensor',
+  beforeShakeLabel: 'Sebelum Digoyang',
+  afterShakeLabel: 'Sesudah Digoyang',
+  shakeReadyHint: 'Goyangkan HP atau ketuk tombol di bawah untuk mengacak!',
+  shakeCubeBtn: 'Goyangkan Kubus',
+  resetSolvedBtn: 'Reset',
+  scrambleNotationLabel: 'Notasi Acakan (Salin)',
+  openInTimerBtn: 'Buka di Timer Rubik',
+  animatePatternBtn: 'Lihat Langkah',
+  patternCollectionLabel: (n) => `Koleksi Pola (${n})`
 };
 
 const JA_MOVE_TARGET: Record<MoveBaseKey, string> = {
@@ -648,7 +783,13 @@ const JA_MOVE_TARGET: Record<MoveBaseKey, string> = {
   Rw: '右2層',
   Lw: '左2層',
   Fw: '前2層',
-  Bw: '後2層'
+  Bw: '後2層',
+  M: '中央縦列 (M)',
+  E: '中央横列 (E)',
+  S: '中央前層 (S)',
+  x: 'キューブ全体 (x)',
+  y: 'キューブ全体 (y)',
+  z: 'キューブ全体 (z)'
 };
 
 const ja: TranslationBundle = {
@@ -860,7 +1001,47 @@ const ja: TranslationBundle = {
   noRecentSolves: 'まだ記録がありません。スキャン解法またはタイマーで記録されます。',
   movesCountLabel: (n) => `${n} 手`,
   viewStepsBtn: '手順を見る',
-  clearHistoryBtn: 'すべて削除'
+  clearHistoryBtn: 'すべて削除',
+
+  heroCubeTapHint: '3D操作 · ドラッグやタップで回転',
+  heroPatternCycleBtn: '回す',
+
+  rubikTrainingBtn: 'ルービック道場',
+  rubikTrainingDesc: '初心者からCFOP・F2L・全57 OLL・全21 PLLを図解と3Dで習得。',
+  trainingTitle: 'ルービック道場',
+  trainingHeroTitle: 'ゼロから達人へのガイド',
+  trainingHeroDesc: '初心者手順、CFOP・F2L、全57種OLLと全21種PLLを3D再生付きで学べます。',
+  trainingTabRoadmap: '解法メソッド',
+  trainingBeginnerLabel: '初心者 (Zero)',
+  trainingCfopLabel: 'CFOP (Hero)',
+  trainingQuickJump: 'CFOPショートカット',
+  trainingF2lIntro: '白コーナーと中段エッジを上面でペアにしてから、手前右スロットに入れます。',
+  trainingSearchOll: 'OLL番号や名前を検索 (例: Sune, 27)...',
+  trainingSearchPll: 'PLL名を検索 (例: T Perm, Ua)...',
+  trainingTwoLookBadge: '2-Look 必須',
+  trainingTwoLookShort: '2-Look',
+  trainingPreview3dBtn: '3Dで見る',
+
+  rubikPlaygroundBtn: 'プレイグラウンド',
+  rubikPlaygroundDesc: 'スマホを振ってスクランブル生成＆定番模様を3Dで楽しめます。',
+  playgroundTitle: 'プレイグラウンド',
+  playgroundHeroTitle: 'ミニゲーム＆模様',
+  playgroundHeroDesc: '端末を振って即座にスクランブルしたり、有名な幾何学模様を3Dで試せます。',
+  playgroundTabShake: 'シェイク混ぜ',
+  playgroundTabPatterns: '模様カタログ',
+  shakeSensorReady: 'センサー有効 · スマホを振ってください！',
+  shakeSensorPrompt: 'タップしてシェイクセンサーを有効化',
+  shakeSensorFallback: '下のボタンを押すか、スマホを振ってください',
+  enableShakeBtn: 'センサー有効化',
+  beforeShakeLabel: 'シェイク前',
+  afterShakeLabel: 'シェイク後',
+  shakeReadyHint: 'スマホを振るかボタンを押すとスクランブルされます！',
+  shakeCubeBtn: 'シェイクする',
+  resetSolvedBtn: 'リセット',
+  scrambleNotationLabel: 'スクランブル記号（コピー）',
+  openInTimerBtn: 'タイマーで計測する',
+  animatePatternBtn: '手順を見る',
+  patternCollectionLabel: (n) => `模様コレクション (${n})`
 };
 
 const RU_MOVE_TARGET: Record<MoveBaseKey, string> = {
@@ -875,7 +1056,13 @@ const RU_MOVE_TARGET: Record<MoveBaseKey, string> = {
   Rw: 'правые 2 слоя',
   Lw: 'левые 2 слоя',
   Fw: 'передние 2 слоя',
-  Bw: 'задние 2 слоя'
+  Bw: 'задние 2 слоя',
+  M: 'средний слой (M)',
+  E: 'экваториальный слой (E)',
+  S: 'срединный слой (S)',
+  x: 'весь кубик (x)',
+  y: 'весь кубик (y)',
+  z: 'весь кубик (z)'
 };
 
 const ru: TranslationBundle = {
@@ -1087,7 +1274,47 @@ const ru: TranslationBundle = {
   noRecentSolves: 'Пока нет записей. Отсканируйте кубик или остановите таймер!',
   movesCountLabel: (n) => `${n} ходов`,
   viewStepsBtn: 'Шаги',
-  clearHistoryBtn: 'Очистить всё'
+  clearHistoryBtn: 'Очистить всё',
+
+  heroCubeTapHint: 'Интерактивный 3D · Крутите и нажимайте',
+  heroPatternCycleBtn: 'Поворот',
+
+  rubikTrainingBtn: 'Обучение Рубику',
+  rubikTrainingDesc: 'От новичка до профи: CFOP, F2L, все 57 OLL и 21 PLL с 3D-превью.',
+  trainingTitle: 'Обучение Рубику',
+  trainingHeroTitle: 'Путь от новичка до профи',
+  trainingHeroDesc: 'Пошаговая база, CFOP, F2L и полная таблица из 57 OLL и 21 PLL с 3D-анимацией.',
+  trainingTabRoadmap: 'Методы',
+  trainingBeginnerLabel: 'Новичок (Zero)',
+  trainingCfopLabel: 'CFOP (Hero)',
+  trainingQuickJump: 'Разделы CFOP',
+  trainingF2lIntro: 'Объедините белый угол и ребро среднего слоя наверху, затем вставьте в передний правый слот.',
+  trainingSearchOll: 'Поиск OLL (напр. Sune, 27)...',
+  trainingSearchPll: 'Поиск PLL (напр. T Perm, Ua)...',
+  trainingTwoLookBadge: 'База 2-Look',
+  trainingTwoLookShort: '2-Look',
+  trainingPreview3dBtn: 'В 3D',
+
+  rubikPlaygroundBtn: 'Игровая зона',
+  rubikPlaygroundDesc: 'Встряхните телефон для скрамбла и примеряйте уникальные 3D-узоры.',
+  playgroundTitle: 'Игровая зона',
+  playgroundHeroTitle: 'Мини-игры и узоры',
+  playgroundHeroDesc: 'Встряхните смартфон для перемешивания или соберите эффектные узоры на 3D-кубе.',
+  playgroundTabShake: 'Шейк-скрамбл',
+  playgroundTabPatterns: 'Узоры кубика',
+  shakeSensorReady: 'Датчик активен · Встряхните телефон!',
+  shakeSensorPrompt: 'Нажмите, чтобы включить датчик встряхивания',
+  shakeSensorFallback: 'Нажмите кнопку ниже (или встряхните телефон)',
+  enableShakeBtn: 'Включить датчик',
+  beforeShakeLabel: 'До встряхивания',
+  afterShakeLabel: 'После встряхивания',
+  shakeReadyHint: 'Встряхните телефон или нажмите кнопку, чтобы запутать кубик!',
+  shakeCubeBtn: 'Встряхнуть',
+  resetSolvedBtn: 'Сброс',
+  scrambleNotationLabel: 'Нотация скрамбла (копировать)',
+  openInTimerBtn: 'Открыть в Таймере',
+  animatePatternBtn: 'По шагам',
+  patternCollectionLabel: (n) => `Коллекция узоров (${n})`
 };
 
 const AR_MOVE_TARGET: Record<MoveBaseKey, string> = {
@@ -1102,7 +1329,13 @@ const AR_MOVE_TARGET: Record<MoveBaseKey, string> = {
   Rw: 'الطبقتين اليمنيين',
   Lw: 'الطبقتين اليسريين',
   Fw: 'الطبقتين الأماميتين',
-  Bw: 'الطبقتين الخلفيتين'
+  Bw: 'الطبقتين الخلفيتين',
+  M: 'الطبقة الوسطى (M)',
+  E: 'الطبقة الاستوائية (E)',
+  S: 'الطبقة الوسطى الأمامية (S)',
+  x: 'المكعب بالكامل (x)',
+  y: 'المكعب بالكامل (y)',
+  z: 'المكعب بالكامل (z)'
 };
 
 const ar: TranslationBundle = {
@@ -1314,7 +1547,47 @@ const ar: TranslationBundle = {
   noRecentSolves: 'لا توجد نتائج مسجلة بعد. امسح مكعباً أو أوقف المؤقت للحفظ!',
   movesCountLabel: (n) => `${n} حركة`,
   viewStepsBtn: 'عرض الخطوات',
-  clearHistoryBtn: 'مسح الكل'
+  clearHistoryBtn: 'مسح الكل',
+
+  heroCubeTapHint: 'مكعب 3D تفاعلي · اسحب أو اضغط للّف',
+  heroPatternCycleBtn: 'تدوير',
+
+  rubikTrainingBtn: 'تدريب روبيك',
+  rubikTrainingDesc: 'دليل من الصفر للاحتراف، CFOP و F2L وجميع 57 OLL و 21 PLL.',
+  trainingTitle: 'تدريب روبيك',
+  trainingHeroTitle: 'دليل من الصفر إلى الاحتراف',
+  trainingHeroDesc: 'تعلّم طريقة المبتدئين و F2L وجميع خوارزميات OLL (57) و PLL (21) بالمعاينة ثلاثية الأبعاد.',
+  trainingTabRoadmap: 'الطرق',
+  trainingBeginnerLabel: 'المبتدئين (Zero)',
+  trainingCfopLabel: 'CFOP (Hero)',
+  trainingQuickJump: 'اختصارات CFOP',
+  trainingF2lIntro: 'اجمع الزاوية البيضاء مع الحافة الوسطى في الأعلى ثم أدخلهما في الخانة الأمامية اليمنى.',
+  trainingSearchOll: 'ابحث عن OLL أو الاسم (مثل Sune, 27)...',
+  trainingSearchPll: 'ابحث عن PLL (مثل T Perm, Ua)...',
+  trainingTwoLookBadge: 'أساسي 2-Look',
+  trainingTwoLookShort: '2-Look',
+  trainingPreview3dBtn: 'معاينة 3D',
+
+  rubikPlaygroundBtn: 'ملعب روبيك',
+  rubikPlaygroundDesc: 'هزّ الهاتف لخلط المكعب واكتشف أنماطاً فريدة ثلاثية الأبعاد.',
+  playgroundTitle: 'ملعب روبيك',
+  playgroundHeroTitle: 'ألعاب وأنماط المكعب',
+  playgroundHeroDesc: 'هزّ جهازك لخلط فوري مع نسخ الرموز أو جرّب أروع الأنماط الهندسية على المكعب.',
+  playgroundTabShake: 'خلط بالهزّ',
+  playgroundTabPatterns: 'أنماط المكعب',
+  shakeSensorReady: 'مستشعر الحركة نشط · هزّ الهاتف!',
+  shakeSensorPrompt: 'اضغط لتفعيل مستشعر الهزّ',
+  shakeSensorFallback: 'اضغط زر الهزّ أدناه (أو هزّ هاتفك)',
+  enableShakeBtn: 'تفعيل الهزّ',
+  beforeShakeLabel: 'قبل الهزّ',
+  afterShakeLabel: 'بعد الهزّ',
+  shakeReadyHint: 'هزّ هاتفك أو اضغط الزر لخلط المكعب!',
+  shakeCubeBtn: 'هزّ المكعب',
+  resetSolvedBtn: 'إعادة',
+  scrambleNotationLabel: 'رموز الخلط (نسخ)',
+  openInTimerBtn: 'افتح في مؤقت روبيك',
+  animatePatternBtn: 'عرض الخطوات',
+  patternCollectionLabel: (n) => `مجموعة الأنماط (${n})`
 };
 
 export const TRANSLATIONS: Record<LanguageCode, TranslationBundle> = {

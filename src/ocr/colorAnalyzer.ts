@@ -15,7 +15,7 @@ const REFERENCE_RGB: Record<CubeColor, RgbColor> = {
   R: { r: 205, g: 32, b: 38 },
   O: { r: 245, g: 112, b: 22 },
   G: { r: 25, g: 165, b: 68 },
-  B: { r: 26, g: 92, b: 215 }
+  B: { r: 30, g: 108, b: 215 }
 };
 
 export function rgbToLab(rgb: RgbColor): LabColor {
@@ -74,16 +74,37 @@ function hueDiffDeg(h1: number, h2: number): number {
   return d;
 }
 
-function perceptualCostSq(sample: LabColor, target: LabColor, isWhite: boolean): number {
-  const base = labDistSq(sample, target, isWhite ? 0.65 : 0.5);
+function isBlueHueLab(c: LabColor): boolean {
+  return c.b < -11 && c.a > -22 && c.a < 45;
+}
+
+function perceptualCostSq(
+  sample: LabColor,
+  target: LabColor,
+  isWhite: boolean,
+  isBlue = false
+): number {
   const c1 = labChroma(sample);
   const c2 = labChroma(target);
 
   if (isWhite) {
-    // Penalize chromatic samples from matching White
-    return base + c1 * c1 * 0.45;
+    const base = labDistSq(sample, target, 0.65);
+    // Strongly penalize chromatic and blue-tinted samples from matching White
+    const bluePenalty =
+      sample.b < -11 ? Math.pow(-sample.b - 10, 2) * (sample.L < 82 ? 3.5 : 1.5) : 0;
+    return base + c1 * c1 * 0.72 + bluePenalty;
   }
 
+  // Tolerate lighter/glare-washed blue stickers as long as hue stays in the blue sector
+  if (isBlue && isBlueHueLab(sample) && c1 > 12) {
+    const dL = (sample.L - target.L) * 0.45;
+    const da = (sample.a - target.a) * 0.7;
+    const db = (sample.b - target.b) * 0.4;
+    const hDiff = hueDiffDeg(labHueDeg(sample), labHueDeg(target));
+    return dL * dL + da * da + db * db + hDiff * hDiff * 0.35;
+  }
+
+  const base = labDistSq(sample, target, 0.5);
   if (c1 > 16 && c2 > 16) {
     const hDiff = hueDiffDeg(labHueDeg(sample), labHueDeg(target));
     return base + hDiff * hDiff * 0.35;
@@ -121,16 +142,18 @@ const ALL_COLOR_PERMUTATIONS = generatePermutations(ALL_COLORS);
 export function classifySingleRgb(rgb: RgbColor): CubeColor {
   const lab = rgbToLab(rgb);
   const chroma = labChroma(lab);
+  const blueExcess = rgb.b - Math.max(rgb.r, rgb.g);
 
-  // Strong white heuristic for dim, cool, or warm indoor lighting
-  if ((lab.L > 40 && chroma < 19) || (lab.L > 60 && chroma < 26)) {
+  // White heuristic for dim/warm indoor lighting, guarded so cool/glare blue never snaps to White
+  const notBlueTinted = lab.b > -11 && blueExcess < 22;
+  if (notBlueTinted && ((lab.L > 48 && chroma < 15) || (lab.L > 68 && chroma < 22))) {
     return 'W';
   }
 
   let best: CubeColor = 'W';
   let bestDist = Infinity;
   for (const c of ALL_COLORS) {
-    const d = perceptualCostSq(lab, REFERENCE_LAB[c], c === 'W');
+    const d = perceptualCostSq(lab, REFERENCE_LAB[c], c === 'W', c === 'B');
     if (d < bestDist) {
       bestDist = d;
       best = c;
@@ -365,9 +388,10 @@ export function mergeAndAnalyzeSixFaces(
   }
 
   // Step 1: Robust White-Balance & Exposure Normalization via median of whitest stickers
+  const whitenessScore = (lab: LabColor) =>
+    labChroma(lab) + Math.max(0, -lab.b - 8) * 1.1 - lab.L * 0.35;
   const sortedByWhiteness = [...items].sort(
-    (x, y) =>
-      labChroma(x.lab) - x.lab.L * 0.35 - (labChroma(y.lab) - y.lab.L * 0.35)
+    (x, y) => whitenessScore(x.lab) - whitenessScore(y.lab)
   );
   const whiteSlice = sortedByWhiteness.slice(0, perFace);
   const medWa = median(whiteSlice.map((w) => w.lab.a));
@@ -421,7 +445,7 @@ export function mergeAndAnalyzeSixFaces(
     let whitestIdx = 0;
     let bestWhiteScore = Infinity;
     for (let i = 0; i < total; i++) {
-      const s = labChroma(normItems[i].lab) - normItems[i].lab.L * 0.35;
+      const s = whitenessScore(normItems[i].lab);
       if (s < bestWhiteScore) {
         bestWhiteScore = s;
         whitestIdx = i;
@@ -499,7 +523,7 @@ export function mergeAndAnalyzeSixFaces(
   const costMatrix = clusterCentroids.map((cent) => {
     const row = {} as Record<CubeColor, number>;
     for (const c of ALL_COLORS) {
-      row[c] = perceptualCostSq(cent, REFERENCE_LAB[c], c === 'W');
+      row[c] = perceptualCostSq(cent, REFERENCE_LAB[c], c === 'W', c === 'B');
     }
     return row;
   });
@@ -540,7 +564,7 @@ export function mergeAndAnalyzeSixFaces(
       return row;
     }
     for (const c of ALL_COLORS) {
-      row[c] = Math.sqrt(perceptualCostSq(it.lab, centroids[c], c === 'W'));
+      row[c] = Math.sqrt(perceptualCostSq(it.lab, centroids[c], c === 'W', c === 'B'));
     }
     return row;
   });

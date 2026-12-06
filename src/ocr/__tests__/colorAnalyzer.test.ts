@@ -41,6 +41,44 @@ describe('OCR Color Analyzer & Six-Face Merger', () => {
     expect(classifySingleRgb(CHALLENGING_INDOOR_RGB.W)).toBe('W');
   });
 
+  it('distinguishes glare-washed, pale, and sky blue from cool daylight white', () => {
+    // Glare / overexposed / warm-pale / sky blue stickers that previously misread as White
+    expect(classifySingleRgb({ r: 130, g: 165, b: 210 })).toBe('B');
+    expect(classifySingleRgb({ r: 100, g: 145, b: 200 })).toBe('B');
+    expect(classifySingleRgb({ r: 115, g: 135, b: 168 })).toBe('B');
+    expect(classifySingleRgb({ r: 145, g: 165, b: 195 })).toBe('B');
+    expect(classifySingleRgb({ r: 35, g: 130, b: 195 })).toBe('B');
+    expect(classifySingleRgb({ r: 65, g: 92, b: 135 })).toBe('B');
+
+    // Cool / shaded white stickers must still classify as White
+    expect(classifySingleRgb({ r: 215, g: 225, b: 238 })).toBe('W');
+    expect(classifySingleRgb({ r: 195, g: 208, b: 225 })).toBe('W');
+    expect(classifySingleRgb({ r: 160, g: 162, b: 165 })).toBe('W');
+  });
+
+  it('merges 6 faces accurately when Blue stickers are glare-washed and White is cool', () => {
+    const mixed = applyMoves(createSolvedCube(3), 3, ['R', 'U', "F'", 'L2', 'D', 'B']);
+    const glareBluePalette: Record<CubeColor, RgbColor> = {
+      W: { r: 210, g: 220, b: 232 },
+      Y: { r: 235, g: 205, b: 42 },
+      R: { r: 198, g: 45, b: 42 },
+      O: { r: 238, g: 118, b: 36 },
+      G: { r: 38, g: 162, b: 74 },
+      B: { r: 122, g: 158, b: 205 }
+    };
+    const captured = {} as Record<FaceId, CapturedFace>;
+    for (const f of FACE_ORDER) {
+      const colors = mixed[f];
+      const samples = colors.map((c) => ({ ...glareBluePalette[c] }));
+      captured[f] = { face: f, samples, colors };
+    }
+    const merged = mergeAndAnalyzeSixFaces(captured, 3);
+    expect(validateCubeCounts(merged.faces, 3)).toEqual([]);
+    for (const f of FACE_ORDER) {
+      expect(merged.faces[f]).toEqual(mixed[f]);
+    }
+  });
+
   it('samples N x N sticker grid and rejects specular white glare', () => {
     const width = 90;
     const height = 90;

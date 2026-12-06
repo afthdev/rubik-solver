@@ -27,6 +27,7 @@ import { Cube3DPreview, CubeTurnTransition } from './Cube3DPreview';
 
 interface RubikTimerProps {
   initialSize: CubeSize;
+  initialScramble?: string[] | null;
   onSizeChange?: (size: CubeSize) => void;
   solves?: TimerSolve[];
   onSolvesChange?: React.Dispatch<React.SetStateAction<TimerSolve[]>>;
@@ -38,6 +39,7 @@ const SIZES: CubeSize[] = [2, 3, 4, 5];
 
 export const RubikTimer: React.FC<RubikTimerProps> = ({
   initialSize,
+  initialScramble,
   onSizeChange,
   solves: controlledSolves,
   onSolvesChange
@@ -45,7 +47,9 @@ export const RubikTimer: React.FC<RubikTimerProps> = ({
   const { t } = useI18n();
 
   const [size, setSize] = useState<CubeSize>(initialSize);
-  const [scramble, setScramble] = useState<string[]>(() => generateScramble(initialSize));
+  const [scramble, setScramble] = useState<string[]>(() =>
+    initialScramble && initialScramble.length > 0 ? initialScramble : generateScramble(initialSize)
+  );
   const [guideMode, setGuideMode] = useState<'pattern' | 'steps'>('pattern');
   const [scrambleStep, setScrambleStep] = useState<number>(() => scramble.length);
   const [isAutoScrambling, setIsAutoScrambling] = useState(false);
