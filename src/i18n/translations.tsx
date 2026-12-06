@@ -495,7 +495,7 @@ const en: TranslationBundle = {
   heroScrambleBtn: "Scramble",
   heroPatternCycleBtn: "Twist",
 
-  rubikTrainingBtn: "Rubik Training",
+  rubikTrainingBtn: "Training",
   rubikTrainingDesc:
     "Zero-to-hero guide, CFOP, F2L, and all 57 OLL & 21 PLL previews.",
   trainingTitle: "Training",
@@ -514,7 +514,7 @@ const en: TranslationBundle = {
   trainingTwoLookShort: "2-Look",
   trainingPreview3dBtn: "Tap for 3D",
 
-  rubikPlaygroundBtn: "Rubik Playground",
+  rubikPlaygroundBtn: "Playground",
   rubikPlaygroundDesc:
     "Shake phone to scramble, copy notation, and explore iconic 3D patterns.",
   playgroundTitle: "Playground",
