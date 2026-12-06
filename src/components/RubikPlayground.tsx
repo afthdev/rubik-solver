@@ -52,6 +52,8 @@ export const RubikPlayground: React.FC<RubikPlaygroundProps> = ({
   // Shake-to-Scramble state
   const [beforeFaces, setBeforeFaces] = useState<CubeFaces>(() => createSolvedCube(initialSize));
   const [afterFaces, setAfterFaces] = useState<CubeFaces | null>(null);
+  const [shakingFaces, setShakingFaces] = useState<CubeFaces | null>(null);
+  const [shakingTurnAnim, setShakingTurnAnim] = useState<CubeTurnTransition | null>(null);
   const [scramble, setScramble] = useState<string[] | null>(null);
   const [isShaking, setIsShaking] = useState(false);
   const [shakeCount, setShakeCount] = useState(0);
@@ -63,6 +65,7 @@ export const RubikPlayground: React.FC<RubikPlaygroundProps> = ({
   const currentFacesRef = useRef<CubeFaces>(beforeFaces);
   const sizeRef = useRef<CubeSize>(size);
   const shakeTimerRef = useRef<number>(0);
+  const shakeIntervalRef = useRef<number>(0);
 
   currentFacesRef.current = afterFaces ?? beforeFaces;
   sizeRef.current = size;
@@ -89,15 +92,16 @@ export const RubikPlayground: React.FC<RubikPlaygroundProps> = ({
     return list;
   }, [patternMoves]);
 
-  // Trigger a shake scramble from current cube ("Before") to new scrambled cube ("After")
+  // Trigger a shake scramble: visibly shakes & twists the 3D cube before landing on Before -> After
   const triggerShakeScramble = useCallback(() => {
     const now = Date.now();
-    if (now - lastShakeAtRef.current < 750) return;
+    if (now - lastShakeAtRef.current < 850) return;
     lastShakeAtRef.current = now;
 
     const currentBefore = currentFacesRef.current;
-    const nextMoves = generateScramble(sizeRef.current);
-    const nextScrambled = applyMoves(createSolvedCube(sizeRef.current), sizeRef.current, nextMoves);
+    const activeSize = sizeRef.current;
+    const nextMoves = generateScramble(activeSize);
+    const nextScrambled = applyMoves(createSolvedCube(activeSize), activeSize, nextMoves);
 
     setBeforeFaces(currentBefore);
     setAfterFaces(nextScrambled);
@@ -105,6 +109,28 @@ export const RubikPlayground: React.FC<RubikPlaygroundProps> = ({
     setShakeCount((c) => c + 1);
     setCopiedScramble(false);
     setIsShaking(true);
+
+    // Rapidly animate the cube tumbling through scramble moves while shaking in 3D
+    let liveCube = currentBefore;
+    let stepIdx = 0;
+    const burstMoves = nextMoves.slice(0, 5);
+    setShakingFaces(liveCube);
+    setShakingTurnAnim(null);
+
+    window.clearInterval(shakeIntervalRef.current);
+    shakeIntervalRef.current = window.setInterval(() => {
+      if (stepIdx >= burstMoves.length) return;
+      const mv = burstMoves[stepIdx];
+      const nextLive = applyMoves(liveCube, activeSize, [mv]);
+      setShakingTurnAnim({
+        fromFaces: liveCube,
+        move: mv,
+        id: animCounterRef.current++
+      });
+      liveCube = nextLive;
+      setShakingFaces(nextLive);
+      stepIdx++;
+    }, 130);
 
     try {
       navigator.vibrate?.([35, 25, 50]);
@@ -114,13 +140,19 @@ export const RubikPlayground: React.FC<RubikPlaygroundProps> = ({
 
     window.clearTimeout(shakeTimerRef.current);
     shakeTimerRef.current = window.setTimeout(() => {
+      window.clearInterval(shakeIntervalRef.current);
+      setShakingTurnAnim(null);
+      setShakingFaces(null);
       setIsShaking(false);
-    }, 520);
+    }, 780);
   }, []);
 
-  // Cleanup shake timer
+  // Cleanup shake timer & interval
   useEffect(() => {
-    return () => window.clearTimeout(shakeTimerRef.current);
+    return () => {
+      window.clearTimeout(shakeTimerRef.current);
+      window.clearInterval(shakeIntervalRef.current);
+    };
   }, []);
 
   // Check DeviceMotion capability on mount
@@ -179,6 +211,11 @@ export const RubikPlayground: React.FC<RubikPlaygroundProps> = ({
   };
 
   const handleSizeChange = (nextSize: CubeSize) => {
+    window.clearTimeout(shakeTimerRef.current);
+    window.clearInterval(shakeIntervalRef.current);
+    setIsShaking(false);
+    setShakingFaces(null);
+    setShakingTurnAnim(null);
     setSize(nextSize);
     setBeforeFaces(createSolvedCube(nextSize));
     setAfterFaces(null);
@@ -187,7 +224,11 @@ export const RubikPlayground: React.FC<RubikPlaygroundProps> = ({
   };
 
   const handleResetShake = () => {
+    window.clearTimeout(shakeTimerRef.current);
+    window.clearInterval(shakeIntervalRef.current);
     setIsShaking(false);
+    setShakingFaces(null);
+    setShakingTurnAnim(null);
     setBeforeFaces(createSolvedCube(size));
     setAfterFaces(null);
     setScramble(null);
@@ -353,9 +394,27 @@ export const RubikPlayground: React.FC<RubikPlaygroundProps> = ({
             </div>
           </div>
 
-          {/* Before / After Cube Showcase */}
-          <div className={`card shake-stage-card ${isShaking ? 'is-shaking' : ''}`}>
-            {!afterFaces ? (
+          {/* Before / Shaking / After Cube Showcase */}
+          <div className="card shake-stage-card">
+            {isShaking ? (
+              <div className="cube-shake-stage active">
+                <div className="shake-stage-badge-row">
+                  <span className="phase-badge shaking-pill" style={{ margin: 0 }}>
+                    <Shuffle size={11} style={{ marginInlineEnd: 4, verticalAlign: '-1px' }} />
+                    {t.shakeCubeBtn}...
+                  </span>
+                </div>
+                <div className="cube-shake-halo">
+                  <Cube3DPreview
+                    faces={shakingFaces ?? beforeFaces}
+                    size={size}
+                    transition={shakingTurnAnim}
+                    durationMs={120}
+                    shaking
+                  />
+                </div>
+              </div>
+            ) : !afterFaces ? (
               <>
                 <div className="shake-stage-badge-row">
                   <span className="phase-badge" style={{ margin: 0 }}>
@@ -411,6 +470,7 @@ export const RubikPlayground: React.FC<RubikPlaygroundProps> = ({
                 type="button"
                 className="btn-primary"
                 style={{ minHeight: 44 }}
+                disabled={isShaking}
                 onClick={triggerShakeScramble}
               >
                 <Shuffle size={16} />
@@ -420,7 +480,7 @@ export const RubikPlayground: React.FC<RubikPlaygroundProps> = ({
                 type="button"
                 className="btn-secondary"
                 style={{ minHeight: 44 }}
-                disabled={!afterFaces}
+                disabled={!afterFaces || isShaking}
                 onClick={handleResetShake}
               >
                 <RotateCcw size={15} />

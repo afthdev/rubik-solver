@@ -2183,32 +2183,20 @@ body {
 .hero-card-cool {
   position: relative;
   overflow: hidden;
-  padding: 15px 15px 12px;
-  background:
-    radial-gradient(circle at 88% 22%, rgba(37, 99, 235, 0.08), transparent 52%),
-    radial-gradient(circle at 12% 90%, rgba(22, 163, 74, 0.06), transparent 48%),
-    var(--surface);
+  padding: 16px 15px 12px;
+  background-color: var(--surface);
+  background-image:
+    radial-gradient(rgba(15, 23, 42, 0.055) 1px, transparent 1px),
+    radial-gradient(circle at 86% 24%, rgba(15, 23, 42, 0.04), transparent 55%);
+  background-size: 16px 16px, 100% 100%;
 }
 
 [data-theme='dark'] .hero-card-cool {
-  background:
-    radial-gradient(circle at 88% 22%, rgba(59, 130, 246, 0.14), transparent 54%),
-    radial-gradient(circle at 12% 90%, rgba(34, 197, 94, 0.1), transparent 50%),
-    var(--surface);
-}
-
-.hero-spectrum-bar {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 4px;
-  width: 72px;
-  margin-bottom: 12px;
-}
-
-.hero-spectrum-bar span {
-  height: 4px;
-  border-radius: 999px;
-  display: block;
+  background-color: var(--surface);
+  background-image:
+    radial-gradient(rgba(248, 250, 252, 0.06) 1px, transparent 1px),
+    radial-gradient(circle at 86% 24%, rgba(248, 250, 252, 0.05), transparent 55%);
+  background-size: 16px 16px, 100% 100%;
 }
 
 .hero-split-layout {
@@ -2230,10 +2218,11 @@ body {
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  padding: 6px 4px 4px;
+  padding: 6px 4px 6px;
   border-radius: var(--radius-md);
-  background: var(--surface-muted);
+  background: var(--bg);
   border: 1px solid var(--border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .hero-cube-stage .cube-3d-footer {
@@ -2665,29 +2654,34 @@ body {
 }
 
 /* Rubik Playground — Shake Scramble & Patterns */
-@keyframes cubeShake {
+@keyframes shakeHaloPulse {
   0%, 100% {
-    transform: translate3d(0, 0, 0) rotate(0deg);
+    box-shadow: 0 0 0 0 rgba(15, 23, 42, 0.12);
   }
-  15% {
-    transform: translate3d(-7px, -2px, 0) rotate(-2deg);
-  }
-  30% {
-    transform: translate3d(7px, 2px, 0) rotate(2deg);
-  }
-  45% {
-    transform: translate3d(-6px, 1px, 0) rotate(-1.5deg);
-  }
-  60% {
-    transform: translate3d(6px, -2px, 0) rotate(1.5deg);
-  }
-  75% {
-    transform: translate3d(-3px, 1px, 0) rotate(-0.8deg);
+  50% {
+    box-shadow: 0 0 0 10px rgba(15, 23, 42, 0);
   }
 }
 
-.shake-stage-card.is-shaking {
-  animation: cubeShake 0.48s var(--ease-smooth);
+.cube-shake-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.cube-shake-halo {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  animation: shakeHaloPulse 0.42s ease-in-out infinite;
+}
+
+.shaking-pill {
+  background: var(--accent);
+  color: var(--accent-fg);
 }
 
 .shake-sensor-bar {

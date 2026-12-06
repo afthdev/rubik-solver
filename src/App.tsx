@@ -369,15 +369,6 @@ export const App: React.FC = () => {
           <main className="screen-body screen-enter">
             {/* Minimalist Interactive 3D Hero Card */}
             <div className="card hero-card-cool card-stagger-1">
-              <div className="hero-spectrum-bar" aria-hidden="true">
-                <span style={{ background: '#F8FAFC', border: '1px solid rgba(15,23,42,0.16)' }} />
-                <span style={{ background: '#DC2626' }} />
-                <span style={{ background: '#16A34A' }} />
-                <span style={{ background: '#FACC15' }} />
-                <span style={{ background: '#EA580C' }} />
-                <span style={{ background: '#2563EB' }} />
-              </div>
-
               <div className="hero-split-layout">
                 <div className="hero-copy-col">
                   <p className="section-label" style={{ marginBottom: 6 }}>

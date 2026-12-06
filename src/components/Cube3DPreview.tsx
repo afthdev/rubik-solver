@@ -19,6 +19,7 @@ interface Cube3DPreviewProps {
   compact?: boolean;
   interactive?: boolean;
   celebrate?: boolean;
+  shaking?: boolean;
 }
 
 interface Vec3 {
@@ -270,7 +271,8 @@ export const Cube3DPreview: React.FC<Cube3DPreviewProps> = ({
   durationMs = 380,
   compact = false,
   interactive = false,
-  celebrate = false
+  celebrate = false,
+  shaking = false
 }) => {
   const { t } = useI18n();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -302,6 +304,10 @@ export const Cube3DPreview: React.FC<Cube3DPreviewProps> = ({
     active: false,
     startTime: 0
   });
+  const shakeRef = useRef<{ active: boolean; startTime: number }>({
+    active: false,
+    startTime: 0
+  });
   const renderOnceRef = useRef<() => void>(() => {});
 
   useEffect(() => {
@@ -327,6 +333,14 @@ export const Cube3DPreview: React.FC<Cube3DPreviewProps> = ({
       celebrateRef.current.active = false;
     }
   }, [celebrate]);
+
+  useEffect(() => {
+    if (shaking) {
+      shakeRef.current = { active: true, startTime: performance.now() };
+    } else {
+      shakeRef.current.active = false;
+    }
+  }, [shaking]);
 
   useEffect(() => {
     let rafId = 0;
@@ -375,11 +389,21 @@ export const Cube3DPreview: React.FC<Cube3DPreviewProps> = ({
       }
 
       let extraYaw = 0;
+      let extraPitch = 0;
+      let shiftX = 0;
       let liftY = 0;
       let bounceScale = 1;
       let keepLooping = isAnimatingTurn;
 
-      if (celebrateRef.current.active) {
+      if (shakeRef.current.active) {
+        keepLooping = true;
+        const se = (now - shakeRef.current.startTime) / 1000;
+        extraYaw = Math.sin(se * 44) * 0.28 + Math.cos(se * 19) * 0.12;
+        extraPitch = Math.cos(se * 38) * 0.2;
+        shiftX = Math.sin(se * 52) * (compact ? 6 : 10);
+        liftY = Math.abs(Math.sin(se * 29)) * (compact ? 7 : 11);
+        bounceScale = 1 + Math.sin(se * 34) * 0.05;
+      } else if (celebrateRef.current.active) {
         const ce = (now - celebrateRef.current.startTime) / 1000;
         if (ce < 1.1) {
           keepLooping = true;
@@ -393,8 +417,8 @@ export const Cube3DPreview: React.FC<Cube3DPreviewProps> = ({
       }
 
       const yaw = viewRef.current.yaw + extraYaw;
-      const pitch = viewRef.current.pitch;
-      const cx = cssWidth / 2;
+      const pitch = viewRef.current.pitch + extraPitch;
+      const cx = cssWidth / 2 + shiftX;
       const cy = cssHeight / 2 + (compact ? 2 : 4) - liftY;
       const scale = (compact ? 42 : 66) * bounceScale;
 
@@ -809,7 +833,7 @@ export const Cube3DPreview: React.FC<Cube3DPreviewProps> = ({
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
     };
-  }, [faces, size, activeMove, transition, durationMs, compact, celebrate]);
+  }, [faces, size, activeMove, transition, durationMs, compact, celebrate, shaking]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (!interactive) return;
