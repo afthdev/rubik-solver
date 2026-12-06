@@ -9,6 +9,7 @@ import {
   History,
   Home,
   Menu,
+  RotateCcw,
   RotateCw,
   Settings,
   Shuffle,
@@ -103,11 +104,10 @@ export const App: React.FC = () => {
   const [timerInitialScramble, setTimerInitialScramble] = useState<string[] | null>(null);
 
   // Interactive landing hero 3D cube state
-  const [heroCube, setHeroCube] = useState<CubeFaces>(() =>
-    applyMoves(createSolvedCube(3), 3, ['U2', 'D2', 'R2', 'L2', 'F2', 'B2'])
-  );
+  const [heroCube, setHeroCube] = useState<CubeFaces>(() => createSolvedCube(3));
   const [heroTurnAnim, setHeroTurnAnim] = useState<CubeTurnTransition | null>(null);
   const [heroMoveIdx, setHeroMoveIdx] = useState(0);
+  const [heroCelebrate, setHeroCelebrate] = useState(false);
 
   useEffect(() => {
     try {
@@ -165,9 +165,27 @@ export const App: React.FC = () => {
     setDrawerOpen(false);
   };
 
+  const handleHeroScramble = () => {
+    const scrambleMoves = generateScramble(size);
+    const mixed = applyMoves(createSolvedCube(size), size, scrambleMoves);
+    const lastMove = scrambleMoves[scrambleMoves.length - 1];
+    const prevState =
+      scrambleMoves.length > 1
+        ? applyMoves(createSolvedCube(size), size, scrambleMoves.slice(0, -1))
+        : createSolvedCube(size);
+    setHeroTurnAnim({
+      fromFaces: prevState,
+      move: lastMove,
+      id: Date.now()
+    });
+    setHeroCube(mixed);
+    setHeroCelebrate(true);
+    window.setTimeout(() => setHeroCelebrate(false), 700);
+  };
+
   const handleHeroTwist = () => {
     const move = HERO_TWIST_SEQ[heroMoveIdx % HERO_TWIST_SEQ.length];
-    const nextFaces = applyMove(heroCube, 3, move);
+    const nextFaces = applyMove(heroCube, size, move);
     setHeroTurnAnim({
       fromFaces: heroCube,
       move,
@@ -179,13 +197,18 @@ export const App: React.FC = () => {
 
   const handleHeroReset = () => {
     setHeroTurnAnim(null);
-    setHeroCube(createSolvedCube(3));
+    setHeroCelebrate(false);
+    setHeroCube(createSolvedCube(size));
     setHeroMoveIdx(0);
   };
 
   const selectSize = (nextSize: CubeSize) => {
     setSize(nextSize);
     setFaces(createSolvedCube(nextSize));
+    setHeroTurnAnim(null);
+    setHeroCelebrate(false);
+    setHeroCube(createSolvedCube(nextSize));
+    setHeroMoveIdx(0);
     setCapturedFaces(null);
     setPartialCapture({});
     setConfidence(null);
@@ -338,7 +361,29 @@ export const App: React.FC = () => {
           </div>
 
           <div className="topbar-actions">
-            {screen !== 'home' && (
+            {screen === 'home' ? (
+              <>
+                <button
+                  type="button"
+                  className="icon-square-btn"
+                  onClick={() => navigateTo('history')}
+                  aria-label={t.recentSolvesTitle}
+                  title={t.recentSolvesTitle}
+                >
+                  <History size={17} />
+                </button>
+
+                <button
+                  type="button"
+                  className="icon-square-btn"
+                  onClick={openGuide}
+                  aria-label={t.notationBtn}
+                  title={t.notationBtn}
+                >
+                  <BookOpen size={17} />
+                </button>
+              </>
+            ) : (
               <button
                 type="button"
                 className="icon-pill-btn compact-pill"
@@ -350,67 +395,49 @@ export const App: React.FC = () => {
                 <span className="pill-label-hide-xs">{t.homeBtn}</span>
               </button>
             )}
-
-            <button
-              type="button"
-              className={`icon-pill-btn compact-pill ${screen === 'guide' ? 'active' : ''}`}
-              onClick={openGuide}
-              aria-label={t.notationBtn}
-              title={t.notationBtn}
-            >
-              <BookOpen size={14} />
-              <span className="pill-label-hide-xs">{t.notationBtn}</span>
-            </button>
           </div>
         </header>
 
         {/* Active Screen */}
         {screen === 'home' && (
           <main className="screen-body screen-enter">
-            {/* Minimalist Interactive 3D Hero Card */}
-            <div className="card hero-card-cool card-stagger-1">
-              <div className="hero-split-layout">
-                <div className="hero-copy-col">
-                  <p className="section-label" style={{ marginBottom: 6 }}>
-                    {t.homeEyebrow}
-                  </p>
-                  <h1 className="hero-title">{t.homeTitle}</h1>
-                  <p className="muted-text" style={{ fontSize: 13 }}>
-                    {t.homeDesc}
-                  </p>
-                </div>
+            {/* Minimalist Interactive 3D Rubik's Cube */}
+            <div className="card hero-cube-card card-stagger-1">
+              <Cube3DPreview
+                faces={heroCube}
+                size={size}
+                transition={heroTurnAnim}
+                durationMs={280}
+                interactive
+                celebrate={heroCelebrate}
+              />
 
-                <div className="hero-cube-stage">
-                  <Cube3DPreview
-                    faces={heroCube}
-                    size={3}
-                    transition={heroTurnAnim}
-                    durationMs={320}
-                    compact
-                    interactive
-                  />
-                  <div className="hero-cube-controls">
-                    <button
-                      type="button"
-                      className="hero-mini-btn"
-                      onClick={handleHeroTwist}
-                    >
-                      <RotateCw size={11} />
-                      <span>{t.heroPatternCycleBtn}</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="hero-mini-btn ghost"
-                      onClick={handleHeroReset}
-                    >
-                      <span>{t.resetSolvedBtn}</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <div className="hero-footer-hint">
-                <span>{t.heroCubeTapHint}</span>
+              <div className="hero-action-bar">
+                <button
+                  type="button"
+                  className="btn-primary hero-scramble-btn"
+                  onClick={handleHeroScramble}
+                >
+                  <Shuffle size={15} />
+                  <span>{t.heroScrambleBtn}</span>
+                </button>
+                <button
+                  type="button"
+                  className="btn-secondary hero-sub-btn"
+                  onClick={handleHeroTwist}
+                >
+                  <RotateCw size={14} />
+                  <span>{t.heroPatternCycleBtn}</span>
+                </button>
+                <button
+                  type="button"
+                  className="icon-square-btn hero-reset-square"
+                  onClick={handleHeroReset}
+                  aria-label={t.resetSolvedBtn}
+                  title={t.resetSolvedBtn}
+                >
+                  <RotateCcw size={15} />
+                </button>
               </div>
             </div>
 
@@ -726,29 +753,6 @@ export const App: React.FC = () => {
                 >
                   <Timer size={17} />
                   <span>{t.rubikTimerBtn}</span>
-                </button>
-
-                <button
-                  type="button"
-                  className={`drawer-nav-item ${screen === 'history' ? 'active' : ''}`}
-                  onClick={() => navigateTo('history')}
-                >
-                  <History size={17} />
-                  <span>{t.recentSolvesTitle}</span>
-                  {recentSolves.length > 0 && (
-                    <span className="drawer-badge" dir="ltr">
-                      {recentSolves.length}
-                    </span>
-                  )}
-                </button>
-
-                <button
-                  type="button"
-                  className={`drawer-nav-item ${screen === 'guide' ? 'active' : ''}`}
-                  onClick={() => navigateTo('guide')}
-                >
-                  <BookOpen size={17} />
-                  <span>{t.notationBtn}</span>
                 </button>
 
                 <div className="drawer-divider" />

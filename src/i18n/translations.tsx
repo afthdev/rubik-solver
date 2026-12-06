@@ -172,6 +172,7 @@ export interface TranslationBundle {
 
   // Landing Hero Showcase
   heroCubeTapHint: string;
+  heroScrambleBtn: string;
   heroPatternCycleBtn: string;
 
   // Rubik Training
@@ -458,6 +459,7 @@ const en: TranslationBundle = {
   clearHistoryBtn: 'Clear All',
 
   heroCubeTapHint: 'Interactive 3D · Drag or tap twist',
+  heroScrambleBtn: 'Scramble',
   heroPatternCycleBtn: 'Twist',
 
   rubikTrainingBtn: 'Rubik Training',
@@ -731,6 +733,7 @@ const id: TranslationBundle = {
   clearHistoryBtn: 'Hapus Semua',
 
   heroCubeTapHint: '3D Interaktif · Geser atau ketuk putar',
+  heroScrambleBtn: 'Acak',
   heroPatternCycleBtn: 'Putar',
 
   rubikTrainingBtn: 'Latihan Rubik',
@@ -1004,6 +1007,7 @@ const ja: TranslationBundle = {
   clearHistoryBtn: 'すべて削除',
 
   heroCubeTapHint: '3D操作 · ドラッグやタップで回転',
+  heroScrambleBtn: '混ぜる',
   heroPatternCycleBtn: '回す',
 
   rubikTrainingBtn: 'ルービック道場',
@@ -1277,6 +1281,7 @@ const ru: TranslationBundle = {
   clearHistoryBtn: 'Очистить всё',
 
   heroCubeTapHint: 'Интерактивный 3D · Крутите и нажимайте',
+  heroScrambleBtn: 'Запутать',
   heroPatternCycleBtn: 'Поворот',
 
   rubikTrainingBtn: 'Обучение Рубику',
@@ -1550,6 +1555,7 @@ const ar: TranslationBundle = {
   clearHistoryBtn: 'مسح الكل',
 
   heroCubeTapHint: 'مكعب 3D تفاعلي · اسحب أو اضغط للّف',
+  heroScrambleBtn: 'خلط',
   heroPatternCycleBtn: 'تدوير',
 
   rubikTrainingBtn: 'تدريب روبيك',

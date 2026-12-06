@@ -29,6 +29,7 @@ describe('i18n Language Switcher Bundles', () => {
       expect(bundle.rubikTimerBtn.length).toBeGreaterThan(0);
       expect(bundle.rubikTrainingBtn.length).toBeGreaterThan(0);
       expect(bundle.rubikPlaygroundBtn.length).toBeGreaterThan(0);
+      expect(bundle.heroScrambleBtn.length).toBeGreaterThan(0);
       expect(bundle.patternCollectionLabel(12).length).toBeGreaterThan(0);
       expect(bundle.finishHistoryTitle(5).length).toBeGreaterThan(0);
       expect(bundle.settingsTitle.length).toBeGreaterThan(0);
