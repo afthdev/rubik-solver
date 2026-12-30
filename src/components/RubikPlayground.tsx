@@ -148,7 +148,17 @@ export const RubikPlayground: React.FC<RubikPlaygroundProps> = ({
     }, 780);
   }, []);
 
-  // Cleanup shake timer & interval
+  // Cleanup shake timer & interval on unmount or tab switch
+  useEffect(() => {
+    if (tab !== 'shake') {
+      window.clearTimeout(shakeTimerRef.current);
+      window.clearInterval(shakeIntervalRef.current);
+      setIsShaking(false);
+      setShakingFaces(null);
+      setShakingTurnAnim(null);
+    }
+  }, [tab]);
+
   useEffect(() => {
     return () => {
       window.clearTimeout(shakeTimerRef.current);

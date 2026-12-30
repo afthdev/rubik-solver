@@ -135,11 +135,16 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     if (!drawerOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setDrawerOpen(false);
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
   }, [drawerOpen]);
 
   const recentSolves = useMemo(
@@ -328,6 +333,10 @@ export const App: React.FC = () => {
   return (
     <div className="app-viewport" dir={dir} data-theme={theme}>
       <div className="phone-shell">
+        <a href="#main-content" className="skip-link">
+          Skip to content
+        </a>
+
         {/* Top Minimalist Header */}
         <header className="topbar">
           <div className="topbar-start">
@@ -341,15 +350,10 @@ export const App: React.FC = () => {
               <Menu size={18} />
             </button>
 
-            <div
+            <button
+              type="button"
               className="brand"
-              role="button"
-              tabIndex={0}
-              style={{ cursor: 'pointer' }}
               onClick={() => navigateTo('home')}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') navigateTo('home');
-              }}
             >
               <div className="brand-mark" aria-hidden="true">
                 <span style={{ background: '#F8FAFC' }} />
@@ -358,7 +362,7 @@ export const App: React.FC = () => {
                 <span style={{ background: '#2563EB' }} />
               </div>
               <span className="brand-title">{t.appTitle}</span>
-            </div>
+            </button>
           </div>
 
           <div className="topbar-actions">
@@ -400,6 +404,7 @@ export const App: React.FC = () => {
         </header>
 
         {/* Active Screen */}
+        <div id="main-content" className="screen-viewport" tabIndex={-1}>
         {screen === 'home' && (
           <main className="screen-body screen-enter">
             {/* Minimalist Interactive 3D Rubik's Cube */}
@@ -673,6 +678,7 @@ export const App: React.FC = () => {
             onBack={() => setScreen(prevScreen === 'settings' ? 'home' : prevScreen)}
           />
         )}
+        </div>
 
         {/* Persistent Footer (hidden in live camera scanner so viewfinder has max space) */}
         {screen !== 'scan' && (

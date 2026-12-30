@@ -109,7 +109,7 @@ export const NotationGuide: React.FC<NotationGuideProps> = ({ onBack }) => {
                 width="14"
                 height="10"
                 rx="2"
-                fill={c === 3 ? '#0f172a' : '#cbd5e1'}
+                fill={c === 3 ? 'var(--text-primary)' : 'var(--border-strong)'}
               />
             ))
           )}
@@ -127,7 +127,7 @@ export const NotationGuide: React.FC<NotationGuideProps> = ({ onBack }) => {
                 width="14"
                 height="10"
                 rx="2"
-                fill={c >= 2 ? '#2563eb' : '#cbd5e1'}
+                fill={c >= 2 ? '#2563eb' : 'var(--border-strong)'}
               />
             ))
           )}
@@ -148,7 +148,7 @@ export const NotationGuide: React.FC<NotationGuideProps> = ({ onBack }) => {
             paddingInlineStart: 18,
             fontSize: 13,
             lineHeight: 1.55,
-            color: '#475569'
+            color: 'var(--text-secondary)'
           }}
         >
           {t.ocrTips.map((tip, idx) => (

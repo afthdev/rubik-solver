@@ -423,6 +423,8 @@ export const Cube3DPreview: React.FC<Cube3DPreviewProps> = ({
       const scale = (compact ? 42 : 66) * bounceScale;
 
       // Soft ground shadow
+      const isDark =
+        typeof document !== 'undefined' && document.documentElement.dataset.theme === 'dark';
       ctx.save();
       ctx.beginPath();
       ctx.ellipse(
@@ -434,7 +436,7 @@ export const Cube3DPreview: React.FC<Cube3DPreviewProps> = ({
         0,
         Math.PI * 2
       );
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.09)';
+      ctx.fillStyle = isDark ? 'rgba(0, 0, 0, 0.34)' : 'rgba(15, 23, 42, 0.09)';
       ctx.fill();
       ctx.restore();
 
@@ -876,11 +878,7 @@ export const Cube3DPreview: React.FC<Cube3DPreviewProps> = ({
     <div className="cube-3d-wrap" dir="ltr">
       <canvas
         ref={canvasRef}
-        className={`cube-3d-canvas ${interactive ? 'interactive' : ''}`}
-        style={{
-          width: compact ? 168 : 264,
-          height: compact ? 148 : 228
-        }}
+        className={`cube-3d-canvas ${compact ? 'compact' : 'standard'} ${interactive ? 'interactive' : ''}`}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}

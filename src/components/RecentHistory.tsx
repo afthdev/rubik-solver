@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, Camera, Play, Timer, Trash2 } from 'lucide-react';
+import { ArrowLeft, Camera, Check, Play, Timer, Trash2, X } from 'lucide-react';
 import { RecentSolveItem, ScanSolveEntry } from '../history/solveHistory';
 import { useI18n } from '../i18n/translations';
 import { formatSolveDisplay } from '../timer/stats';
@@ -32,6 +32,7 @@ export const RecentHistory: React.FC<RecentHistoryProps> = ({
 }) => {
   const { t } = useI18n();
   const [filter, setFilter] = useState<HistoryFilter>('all');
+  const [confirmClear, setConfirmClear] = useState(false);
 
   const filtered = useMemo(() => {
     if (filter === 'all') return items;
@@ -59,17 +60,39 @@ export const RecentHistory: React.FC<RecentHistoryProps> = ({
           {t.recentSolvesTitle}
         </span>
 
-        {items.length > 0 && (
-          <button
-            type="button"
-            className="icon-pill-btn"
-            style={{ height: 30, fontSize: 11, padding: '0 9px' }}
-            onClick={onClearAll}
-          >
-            <Trash2 size={12} />
-            <span>{t.clearHistoryBtn}</span>
-          </button>
-        )}
+        {items.length > 0 &&
+          (!confirmClear ? (
+            <button
+              type="button"
+              className="icon-pill-btn compact-pill"
+              onClick={() => setConfirmClear(true)}
+            >
+              <Trash2 size={12} />
+              <span>{t.clearHistoryBtn}</span>
+            </button>
+          ) : (
+            <div className="inline-confirm-group" role="group" aria-label={t.clearHistoryBtn}>
+              <button
+                type="button"
+                className="icon-pill-btn compact-pill danger-pill"
+                onClick={() => {
+                  onClearAll();
+                  setConfirmClear(false);
+                }}
+              >
+                <Check size={12} />
+                <span>{t.clearHistoryBtn}?</span>
+              </button>
+              <button
+                type="button"
+                className="icon-pill-btn compact-pill"
+                onClick={() => setConfirmClear(false)}
+                aria-label={t.closeMenuAria}
+              >
+                <X size={12} />
+              </button>
+            </div>
+          ))}
       </div>
 
       {/* Filter Tabs: All / Scan / Timer */}

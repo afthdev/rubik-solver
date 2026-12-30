@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Check,
   ChevronLeft,
   ChevronRight,
   ListOrdered,
@@ -7,7 +8,8 @@ import {
   Play,
   RefreshCw,
   Trash2,
-  Trophy
+  Trophy,
+  X
 } from 'lucide-react';
 import { applyMoves, createSolvedCube, generateScramble, invertMove } from '../cube/engine';
 import { CubeFaces, CubeSize } from '../cube/types';
@@ -58,6 +60,7 @@ export const RubikTimer: React.FC<RubikTimerProps> = ({
   const [timerPhase, setTimerPhase] = useState<TimerPhase>('idle');
   const [elapsedMs, setElapsedMs] = useState(0);
   const [justFinishedPop, setJustFinishedPop] = useState(0);
+  const [confirmClear, setConfirmClear] = useState(false);
 
   const [internalSolves, setInternalSolves] = useState<TimerSolve[]>(loadSavedSolves);
   const allSolves = controlledSolves ?? internalSolves;
@@ -139,6 +142,7 @@ export const RubikTimer: React.FC<RubikTimerProps> = ({
 
   const handleSelectSize = (nextSize: CubeSize) => {
     if (timerPhaseRef.current === 'running') return;
+    setConfirmClear(false);
     setSize(nextSize);
     onSizeChange?.(nextSize);
     const next = generateScramble(nextSize);
@@ -227,9 +231,29 @@ export const RubikTimer: React.FC<RubikTimerProps> = ({
 
   // Spacebar support on desktop / external keyboards
   useEffect(() => {
+    const isInteractiveControlFocused = (el: EventTarget | null): boolean => {
+      const node =
+        el instanceof HTMLElement
+          ? el
+          : document.activeElement instanceof HTMLElement
+            ? document.activeElement
+            : null;
+      if (!node) return false;
+      if (node.classList.contains('timer-pad')) return false;
+      const tag = node.tagName;
+      return (
+        tag === 'BUTTON' ||
+        tag === 'INPUT' ||
+        tag === 'SELECT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'A'
+      );
+    };
+
     const onKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+      if (isInteractiveControlFocused(e.target) || isInteractiveControlFocused(document.activeElement)) {
+        return;
+      }
 
       if (timerPhaseRef.current === 'running') {
         e.preventDefault();
@@ -254,6 +278,12 @@ export const RubikTimer: React.FC<RubikTimerProps> = ({
 
     const onKeyUp = (e: KeyboardEvent) => {
       if (e.code !== 'Space') return;
+      if (
+        timerPhaseRef.current === 'idle' &&
+        (isInteractiveControlFocused(e.target) || isInteractiveControlFocused(document.activeElement))
+      ) {
+        return;
+      }
       e.preventDefault();
       if (ignoreSpaceUpRef.current) {
         ignoreSpaceUpRef.current = false;
@@ -339,6 +369,7 @@ export const RubikTimer: React.FC<RubikTimerProps> = ({
 
   const clearSizeSolves = () => {
     setAllSolves((prev) => prev.filter((s) => s.size !== size));
+    setConfirmClear(false);
   };
 
   const formatAvgCard = (avg: AverageResult): { value: string; sub?: string } => {
@@ -376,13 +407,12 @@ export const RubikTimer: React.FC<RubikTimerProps> = ({
             <button
               type="button"
               className="icon-pill-btn compact-pill"
-              style={{ height: 26, padding: '0 8px' }}
               disabled={isRunning}
               onClick={() => handleNewScramble(size)}
               aria-label={t.newScrambleBtn}
               title={t.newScrambleBtn}
             >
-              <RefreshCw size={12} />
+              <RefreshCw size={13} />
             </button>
           </div>
         </div>
@@ -495,8 +525,7 @@ export const RubikTimer: React.FC<RubikTimerProps> = ({
             ) : (
               <button
                 type="button"
-                className="btn-secondary"
-                style={{ height: 34, fontSize: 12 }}
+                className="btn-secondary btn-compact"
                 disabled={isRunning}
                 onClick={() => handleNewScramble(size)}
               >
@@ -565,18 +594,38 @@ export const RubikTimer: React.FC<RubikTimerProps> = ({
           <p className="section-label" style={{ margin: 0 }}>
             {t.finishHistoryTitle(sizeSolves.length)}
           </p>
-          {sizeSolves.length > 0 && (
-            <button
-              type="button"
-              className="icon-pill-btn"
-              style={{ height: 26, fontSize: 11, padding: '0 8px' }}
-              disabled={isRunning}
-              onClick={clearSizeSolves}
-            >
-              <Trash2 size={11} />
-              {t.clearAllBtn}
-            </button>
-          )}
+          {sizeSolves.length > 0 &&
+            (!confirmClear ? (
+              <button
+                type="button"
+                className="icon-pill-btn compact-pill"
+                disabled={isRunning}
+                onClick={() => setConfirmClear(true)}
+              >
+                <Trash2 size={12} />
+                <span>{t.clearAllBtn}</span>
+              </button>
+            ) : (
+              <div className="inline-confirm-group" role="group" aria-label={t.clearAllBtn}>
+                <button
+                  type="button"
+                  className="icon-pill-btn compact-pill danger-pill"
+                  disabled={isRunning}
+                  onClick={clearSizeSolves}
+                >
+                  <Check size={12} />
+                  <span>{t.clearAllBtn}?</span>
+                </button>
+                <button
+                  type="button"
+                  className="icon-pill-btn compact-pill"
+                  onClick={() => setConfirmClear(false)}
+                  aria-label={t.closeMenuAria}
+                >
+                  <X size={12} />
+                </button>
+              </div>
+            ))}
         </div>
 
         {sizeSolves.length === 0 ? (
@@ -603,7 +652,13 @@ export const RubikTimer: React.FC<RubikTimerProps> = ({
                     >
                       {formatSolveDisplay(solve)}
                     </span>
-                    {isBest && <Trophy size={13} color="#16a34a" />}
+                    {isBest && (
+                      <Trophy
+                        size={13}
+                        style={{ color: 'var(--success)', flexShrink: 0 }}
+                        aria-hidden="true"
+                      />
+                    )}
                     <span className="solve-scramble-preview" dir="ltr">
                       {solve.scramble.slice(0, 6).join(' ')}
                       {solve.scramble.length > 6 ? ' …' : ''}
@@ -614,6 +669,8 @@ export const RubikTimer: React.FC<RubikTimerProps> = ({
                     <button
                       type="button"
                       className={`penalty-btn ${solve.penalty === '+2' ? 'active' : ''}`}
+                      aria-pressed={solve.penalty === '+2'}
+                      aria-label={`+2 penalty for solve #${solveNumber}`}
                       onClick={() => togglePenalty(solve.id, '+2')}
                     >
                       +2
@@ -621,6 +678,8 @@ export const RubikTimer: React.FC<RubikTimerProps> = ({
                     <button
                       type="button"
                       className={`penalty-btn ${solve.penalty === 'DNF' ? 'active-dnf' : ''}`}
+                      aria-pressed={solve.penalty === 'DNF'}
+                      aria-label={`DNF penalty for solve #${solveNumber}`}
                       onClick={() => togglePenalty(solve.id, 'DNF')}
                     >
                       DNF

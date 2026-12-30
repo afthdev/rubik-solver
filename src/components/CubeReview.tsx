@@ -113,7 +113,14 @@ export const CubeReview: React.FC<CubeReviewProps> = ({
               className="face-net-box"
               style={{ gridColumn: col, gridRow: row }}
             >
-              <span className="face-net-label">{face}</span>
+              <button
+                type="button"
+                className={`face-net-label-btn ${activeFace === face ? 'active' : ''}`}
+                onClick={() => setActiveFace(face)}
+                aria-pressed={activeFace === face}
+              >
+                {face}
+              </button>
               <div
                 className={`face-sticker-grid ${activeFace === face ? 'active-face' : ''}`}
                 style={{ gridTemplateColumns: `repeat(${size}, 1fr)` }}
@@ -136,34 +143,70 @@ export const CubeReview: React.FC<CubeReviewProps> = ({
           ))}
         </div>
 
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            marginTop: 12,
-            gap: 8
-          }}
-        >
+        {/* Precision Single-Face Zoom Editor (especially comfortable on 4×4 and 5×5 mobile) */}
+        <div className="active-face-editor">
+          <div className="active-face-editor-head">
+            <span className="section-label" style={{ margin: 0 }}>
+              {t.faceLabels[activeFace].title}
+            </span>
+            <div className="active-face-pills" role="group" aria-label={t.selectSize}>
+              {FACE_ORDER.map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  className={`mini-size-pill ${activeFace === f ? 'active' : ''}`}
+                  aria-pressed={activeFace === f}
+                  onClick={() => setActiveFace(f)}
+                >
+                  {f}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div
+            className="active-face-zoom-grid"
+            dir="ltr"
+            style={{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))` }}
+          >
+            {faces[activeFace].map((color, idx) => {
+              const lowConf = confidence ? confidence[activeFace][idx] < 0.42 : false;
+              return (
+                <button
+                  key={`zoom-${activeFace}-${idx}`}
+                  type="button"
+                  className={`sticker-btn zoom-sticker-btn ${lowConf ? 'low-conf' : ''}`}
+                  style={{
+                    backgroundColor: COLOR_META[color].hex,
+                    color: COLOR_META[color].textHex
+                  }}
+                  onClick={() => handleStickerTap(activeFace, idx)}
+                  aria-label={`${activeFace} ${idx + 1}: ${t.colors[color]}`}
+                >
+                  <span>{color}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="review-actions-bar">
           <button
             type="button"
-            className="btn-secondary"
-            style={{ height: 36, fontSize: 12 }}
+            className="btn-secondary btn-compact"
             onClick={() => onRescanFace(activeFace)}
           >
             <Camera size={14} />
-            {t.rescanFace(activeFace)}
+            <span>{t.rescanFace(activeFace)}</span>
           </button>
 
           {hasRawSamples && (
             <button
               type="button"
-              className="btn-secondary"
-              style={{ height: 36, fontSize: 12 }}
+              className="btn-secondary btn-compact"
               onClick={onRebalance}
             >
               <Sparkles size={14} />
-              {t.autoBalanceOcr}
+              <span>{t.autoBalanceOcr}</span>
             </button>
           )}
         </div>
@@ -172,7 +215,7 @@ export const CubeReview: React.FC<CubeReviewProps> = ({
       {/* Color Brush Palette */}
       <div className="card card-stagger-3" style={{ padding: 12 }}>
         <p className="section-label">{t.paintBrushColor}</p>
-        <div className="palette-bar" dir="ltr">
+        <div className="palette-bar" dir="ltr" role="group" aria-label={t.paintBrushColor}>
           {COLORS.map((c) => {
             const meta = COLOR_META[c];
             const isSelected = selectedBrush === c;
@@ -182,6 +225,8 @@ export const CubeReview: React.FC<CubeReviewProps> = ({
                 type="button"
                 className={`swatch-btn ${isSelected ? 'selected' : ''}`}
                 style={{ backgroundColor: meta.hex, color: meta.textHex }}
+                aria-label={t.colors[c]}
+                aria-pressed={isSelected}
                 onClick={() => setSelectedBrush(c)}
               >
                 <span>{c}</span>

@@ -255,12 +255,11 @@ export const SolutionPlayer: React.FC<SolutionPlayerProps> = ({
             <div style={{ display: 'flex', gap: 6 }}>
               <button
                 type="button"
-                className="icon-pill-btn"
-                style={{ height: 26, fontSize: 11, padding: '0 8px' }}
+                className="icon-pill-btn compact-pill"
                 onClick={handleCopy}
               >
                 {copied ? <Check size={12} /> : <Copy size={12} />}
-                {copied ? t.copiedBtn : t.copyBtn}
+                <span>{copied ? t.copiedBtn : t.copyBtn}</span>
               </button>
             </div>
           </div>
@@ -325,7 +324,6 @@ export const SolutionPlayer: React.FC<SolutionPlayerProps> = ({
           <button
             type="button"
             className="btn-primary"
-            style={{ height: 44 }}
             onClick={() => {
               if (isFinished) {
                 setTurnAnim(null);

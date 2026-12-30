@@ -91,6 +91,7 @@ export const RubikTraining: React.FC<RubikTrainingProps> = ({ onBack }) => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [turnAnim, setTurnAnim] = useState<CubeTurnTransition | null>(null);
   const animCounterRef = useRef(1);
+  const practiceStripRef = useRef<HTMLDivElement | null>(null);
 
   const practiceMoves = useMemo(
     () => (practice ? splitAlg(practice.alg) : []),
@@ -128,6 +129,8 @@ export const RubikTraining: React.FC<RubikTrainingProps> = ({ onBack }) => {
 
   useEffect(() => {
     if (!practice) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setIsPlaying(false);
@@ -135,8 +138,19 @@ export const RubikTraining: React.FC<RubikTrainingProps> = ({ onBack }) => {
       }
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
   }, [practice]);
+
+  useEffect(() => {
+    if (!practice) return;
+    const activeChip = practiceStripRef.current?.querySelector('.alg-chip.current');
+    if (activeChip && typeof activeChip.scrollIntoView === 'function') {
+      activeChip.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    }
+  }, [stepIdx, practice]);
 
   const openPractice = (target: PracticeTarget) => {
     setIsPlaying(false);
@@ -217,115 +231,121 @@ export const RubikTraining: React.FC<RubikTrainingProps> = ({ onBack }) => {
   };
 
   const renderOllCard = (item: OllCase) => (
-    <div
-      key={item.id}
-      className="alg-card"
-      role="button"
-      tabIndex={0}
-      onClick={() =>
-        openPractice({
-          kind: 'oll',
-          title: `${item.id} · ${item.name}`,
-          subtitle: item.twoLook ? t.trainingTwoLookBadge : item.group,
-          alg: item.alg
-        })
-      }
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
+    <article key={item.id} className="alg-card">
+      <button
+        type="button"
+        className="alg-card-launch"
+        onClick={() =>
           openPractice({
             kind: 'oll',
             title: `${item.id} · ${item.name}`,
             subtitle: item.twoLook ? t.trainingTwoLookBadge : item.group,
             alg: item.alg
-          });
+          })
         }
-      }}
-    >
-      <div className="alg-card-head">
-        <span className="alg-id-badge" dir="ltr">
-          {item.id}
-        </span>
-        {item.twoLook && <span className="two-look-pill">{t.trainingTwoLookShort}</span>}
-      </div>
+      >
+        <div className="alg-card-head">
+          <span className="alg-id-badge" dir="ltr">
+            {item.id}
+          </span>
+          {item.twoLook && <span className="two-look-pill">{t.trainingTwoLookShort}</span>}
+        </div>
 
-      <div className="alg-diagram-box">
-        <OllDiagram alg={item.alg} size={74} />
-      </div>
+        <div className="alg-diagram-box">
+          <OllDiagram alg={item.alg} size={74} />
+        </div>
 
-      <strong className="alg-card-name">{item.name}</strong>
-      <code className="alg-card-notation" dir="ltr">
-        {item.alg}
-      </code>
+        <strong className="alg-card-name">{item.name}</strong>
+        <code className="alg-card-notation" dir="ltr">
+          {item.alg}
+        </code>
+      </button>
 
       <div className="alg-card-actions">
         <button
           type="button"
           className="mini-action-btn"
-          onClick={(e) => handleCopyAlg(item.id, item.alg, e)}
+          onClick={() => handleCopyAlg(item.id, item.alg)}
         >
           {copiedId === item.id ? <Check size={11} /> : <Copy size={11} />}
           <span>{copiedId === item.id ? t.copiedBtn : t.copyBtn}</span>
         </button>
-        <span className="preview-3d-hint">{t.trainingPreview3dBtn}</span>
+        <button
+          type="button"
+          className="mini-action-btn alg-3d-btn"
+          onClick={() =>
+            openPractice({
+              kind: 'oll',
+              title: `${item.id} · ${item.name}`,
+              subtitle: item.twoLook ? t.trainingTwoLookBadge : item.group,
+              alg: item.alg
+            })
+          }
+        >
+          <Play size={11} />
+          <span>{t.trainingPreview3dBtn}</span>
+        </button>
       </div>
-    </div>
+    </article>
   );
 
   const renderPllCard = (item: PllCase) => (
-    <div
-      key={item.id}
-      className="alg-card"
-      role="button"
-      tabIndex={0}
-      onClick={() =>
-        openPractice({
-          kind: 'pll',
-          title: item.name,
-          subtitle: item.twoLook ? t.trainingTwoLookBadge : item.group,
-          alg: item.alg
-        })
-      }
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
+    <article key={item.id} className="alg-card">
+      <button
+        type="button"
+        className="alg-card-launch"
+        onClick={() =>
           openPractice({
             kind: 'pll',
             title: item.name,
             subtitle: item.twoLook ? t.trainingTwoLookBadge : item.group,
             alg: item.alg
-          });
+          })
         }
-      }}
-    >
-      <div className="alg-card-head">
-        <span className="alg-id-badge" dir="ltr">
-          {item.id}
-        </span>
-        {item.twoLook && <span className="two-look-pill">{t.trainingTwoLookShort}</span>}
-      </div>
+      >
+        <div className="alg-card-head">
+          <span className="alg-id-badge" dir="ltr">
+            {item.id}
+          </span>
+          {item.twoLook && <span className="two-look-pill">{t.trainingTwoLookShort}</span>}
+        </div>
 
-      <div className="alg-diagram-box">
-        <PllDiagram alg={item.alg} size={74} />
-      </div>
+        <div className="alg-diagram-box">
+          <PllDiagram alg={item.alg} size={74} />
+        </div>
 
-      <strong className="alg-card-name">{item.name}</strong>
-      <code className="alg-card-notation" dir="ltr">
-        {item.alg}
-      </code>
+        <strong className="alg-card-name">{item.name}</strong>
+        <code className="alg-card-notation" dir="ltr">
+          {item.alg}
+        </code>
+      </button>
 
       <div className="alg-card-actions">
         <button
           type="button"
           className="mini-action-btn"
-          onClick={(e) => handleCopyAlg(item.id, item.alg, e)}
+          onClick={() => handleCopyAlg(item.id, item.alg)}
         >
           {copiedId === item.id ? <Check size={11} /> : <Copy size={11} />}
           <span>{copiedId === item.id ? t.copiedBtn : t.copyBtn}</span>
         </button>
-        <span className="preview-3d-hint">{t.trainingPreview3dBtn}</span>
+        <button
+          type="button"
+          className="mini-action-btn alg-3d-btn"
+          onClick={() =>
+            openPractice({
+              kind: 'pll',
+              title: item.name,
+              subtitle: item.twoLook ? t.trainingTwoLookBadge : item.group,
+              alg: item.alg
+            })
+          }
+        >
+          <Play size={11} />
+          <span>{t.trainingPreview3dBtn}</span>
+        </button>
       </div>
-    </div>
+    </article>
   );
 
   return (
@@ -568,17 +588,18 @@ export const RubikTraining: React.FC<RubikTrainingProps> = ({ onBack }) => {
       {(tab === 'oll' || tab === 'pll') && (
         <div className="training-stack card-stagger-3">
           <div className="training-search-box">
-            <Search size={14} className="training-search-icon" />
+            <Search size={14} className="training-search-icon" aria-hidden="true" />
             <input
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={tab === 'oll' ? t.trainingSearchOll : t.trainingSearchPll}
+              aria-label={tab === 'oll' ? t.trainingSearchOll : t.trainingSearchPll}
               className="training-search-input"
             />
           </div>
 
-          <div className="filter-chip-strip" role="group">
+          <div className="filter-chip-strip" role="group" aria-label={tab === 'oll' ? 'OLL groups' : 'PLL groups'}>
             {(tab === 'oll' ? OLL_GROUPS : PLL_GROUPS).map((g) => {
               const active = (tab === 'oll' ? ollFilter : pllFilter) === g;
               const label =
@@ -591,6 +612,7 @@ export const RubikTraining: React.FC<RubikTrainingProps> = ({ onBack }) => {
                 <button
                   key={g}
                   type="button"
+                  aria-pressed={active}
                   className={`filter-chip ${active ? 'active' : ''}`}
                   onClick={() =>
                     tab === 'oll'
@@ -604,9 +626,29 @@ export const RubikTraining: React.FC<RubikTrainingProps> = ({ onBack }) => {
             })}
           </div>
 
-          <div className="alg-grid">
-            {tab === 'oll' ? filteredOlls.map(renderOllCard) : filteredPlls.map(renderPllCard)}
-          </div>
+          {(tab === 'oll' ? filteredOlls : filteredPlls).length === 0 ? (
+            <div className="card training-empty-state">
+              <p className="muted-text">
+                No {tab.toUpperCase()} cases match &ldquo;{searchQuery.trim()}&rdquo;.
+              </p>
+              <button
+                type="button"
+                className="btn-secondary btn-compact"
+                onClick={() => {
+                  setSearchQuery('');
+                  if (tab === 'oll') setOllFilter('all');
+                  else setPllFilter('all');
+                }}
+              >
+                <RotateCcw size={13} />
+                <span>{t.filterAll}</span>
+              </button>
+            </div>
+          ) : (
+            <div className="alg-grid">
+              {tab === 'oll' ? filteredOlls.map(renderOllCard) : filteredPlls.map(renderPllCard)}
+            </div>
+          )}
         </div>
       )}
       </main>
@@ -662,7 +704,7 @@ export const RubikTraining: React.FC<RubikTrainingProps> = ({ onBack }) => {
               />
             </div>
 
-            <div className="alg-strip" dir="ltr" style={{ marginBottom: 8 }}>
+            <div className="alg-strip" dir="ltr" ref={practiceStripRef} style={{ marginBottom: 8 }}>
               {practiceMoves.map((mv, idx) => (
                 <button
                   key={`${mv}-${idx}`}
