@@ -160,9 +160,6 @@ export interface TranslationBundle {
   closeMenuAria: string;
   drawerFeatures: string;
   drawerPrefs: string;
-  drawerDonateTitle: string;
-  drawerDonateDesc: string;
-  drawerDonateBadge: string;
   settingsTitle: string;
   appearanceSection: string;
   darkModeLabel: string;
@@ -476,9 +473,6 @@ const en: TranslationBundle = {
   closeMenuAria: "Close menu",
   drawerFeatures: "Features",
   drawerPrefs: "Preferences",
-  drawerDonateTitle: "Support Play Rubik",
-  drawerDonateDesc: "Enjoying the app? Donation options will be available here soon.",
-  drawerDonateBadge: "Coming Soon",
   settingsTitle: "Settings",
   appearanceSection: "Appearance",
   darkModeLabel: "Dark Mode",
@@ -787,9 +781,6 @@ const id: TranslationBundle = {
   closeMenuAria: "Tutup menu",
   drawerFeatures: "Fitur",
   drawerPrefs: "Preferensi",
-  drawerDonateTitle: "Dukung Play Rubik",
-  drawerDonateDesc: "Suka aplikasi ini? Opsi donasi akan segera tersedia di sini.",
-  drawerDonateBadge: "Segera Hadir",
   settingsTitle: "Pengaturan",
   appearanceSection: "Tampilan",
   darkModeLabel: "Mode Gelap",
@@ -1086,9 +1077,6 @@ const ja: TranslationBundle = {
   closeMenuAria: "メニューを閉じる",
   drawerFeatures: "機能一覧",
   drawerPrefs: "環境設定",
-  drawerDonateTitle: "開発を支援する",
-  drawerDonateDesc: "アプリを気に入っていただけましたか？寄付機能は近日公開予定です。",
-  drawerDonateBadge: "近日公開",
   settingsTitle: "設定",
   appearanceSection: "外観",
   darkModeLabel: "ダークモード",
@@ -1399,9 +1387,6 @@ const ru: TranslationBundle = {
   closeMenuAria: "Закрыть меню",
   drawerFeatures: "Разделы",
   drawerPrefs: "Настройки",
-  drawerDonateTitle: "Поддержать проект",
-  drawerDonateDesc: "Нравится приложение? Раздел поддержки скоро появится здесь.",
-  drawerDonateBadge: "Скоро",
   settingsTitle: "Настройки",
   appearanceSection: "Оформление",
   darkModeLabel: "Тёмная тема",
@@ -1703,9 +1688,6 @@ const ar: TranslationBundle = {
   closeMenuAria: "إغلاق القائمة",
   drawerFeatures: "الميزات",
   drawerPrefs: "التفضيلات",
-  drawerDonateTitle: "دعم التطبيق",
-  drawerDonateDesc: "هل أعجبك التطبيق؟ ستتوفر خيارات التبرع هنا قريباً.",
-  drawerDonateBadge: "قريباً",
   settingsTitle: "الإعدادات",
   appearanceSection: "المظهر",
   darkModeLabel: "الوضع الداكن",

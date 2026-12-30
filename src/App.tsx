@@ -6,7 +6,6 @@ import {
   Gamepad2,
   GraduationCap,
   Grid,
-  Heart,
   History,
   Home,
   Menu,
@@ -776,19 +775,6 @@ export const App: React.FC = () => {
                   <Settings size={17} />
                   <span>{t.settingsTitle}</span>
                 </button>
-              </div>
-
-              <div className="drawer-donate-section">
-                <div className="drawer-donate-card">
-                  <div className="drawer-donate-head">
-                    <div className="drawer-donate-title-row">
-                      <Heart size={14} className="drawer-donate-icon" />
-                      <strong>{t.drawerDonateTitle}</strong>
-                    </div>
-                    <span className="drawer-donate-badge">{t.drawerDonateBadge}</span>
-                  </div>
-                  <p className="drawer-donate-desc">{t.drawerDonateDesc}</p>
-                </div>
               </div>
 
               <div className="drawer-footer">
